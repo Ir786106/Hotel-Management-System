@@ -13,6 +13,7 @@
 | Concurrent dated bookings, adjacent dates and reserved arrival | Passed. The walk-in room picker and dashboard excluded the promised room |
 | Additive migration of historical customer spellings | Preview, apply and apply again succeeded. Original values and nulls matched |
 | Synthetic dump and restore | Room, stay, account and reservation counts and deposit sum matched in a separate schema |
+| Native package verification | Verified SHA-256 manifest, standard WiX MSI validation, administrative extraction and startup of the extracted EXE. Full install/upgrade/uninstall remain open |
 | Git LFS and secret scans | LFS passed. Redacted history and publication-eligible small-file scan passed. Whole-directory scan flagged ignored material and was not used as publication evidence |
 
 The application JAR dropped from 89,780,110 bytes at the preceding baseline to 1,994,839 bytes in the clean managed build (97.8% smaller) with unused large animation assets excluded. This measures package size. No controlled latency, heap, throughput or DPI benchmark was run. The captures are synthetic/offline renders of the actual windows.
