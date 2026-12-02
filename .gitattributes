@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+src/icon/Dashboard.gif filter=lfs diff=lfs merge=lfs -text
+src/icon/Room2.gif filter=lfs diff=lfs merge=lfs -text
+src/icon/Room3.gif filter=lfs diff=lfs merge=lfs -text

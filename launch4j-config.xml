@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch4jConfig>
+  <dontWrapJar>false</dontWrapJar>
+  <headerType>gui</headerType>
+  <jar>D:\Irfan\Hotel Management System\out\artifacts\Hotel_Management_System_jar\Hotel Management System.jar</jar>
+  <outfile>D:\Irfan\Hotel Management System\src\Hotel\Management\System\Splash.exe</outfile>
+  <errTitle></errTitle>
+  <cmdLine></cmdLine>
+  <chdir>.</chdir>
+  <priority>high</priority>
+  <downloadUrl></downloadUrl>
+  <supportUrl></supportUrl>
+  <stayAlive>false</stayAlive>
+  <restartOnCrash>false</restartOnCrash>
+  <manifest></manifest>
+  <icon>C:\Users\MuhammadIrfanWaseem\Downloads\Hotel.ico</icon>
+  <classPath>
+    <mainClass>Hotel.Management.System.Splash</mainClass>
+  </classPath>
+  <jre>
+    <path>C:\Program Files\Java\jdk-24\bin\java.exe</path>
+    <requiresJdk>true</requiresJdk>
+    <requires64Bit>false</requires64Bit>
+    <minVersion>24.0.1</minVersion>
+    <maxVersion></maxVersion>
+  </jre>
+</launch4jConfig>

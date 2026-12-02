@@ -1,0 +1,142 @@
+### IntelliJ IDEA ###
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+# Command-line builds and local deployment material
+/build/
+/target/
+.env
+.env.*
+*.pfx
+*.dmp
+/backup/
+/backups/
+
+# GitHub publishing exclusions
+
+.idea/
+*.iml
+.vscode/
+*.class
+*.log
+
+/build/
+/out/
+/target/
+/dist/
+/bin/
+.gradle/
+
+*.tmp
+*.temp
+*.bak
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+.env
+.env.*
+!.env.example
+
+secrets/
+credentials/
+config/local.properties
+config/secrets.properties
+application-local.properties
+application-secrets.properties
+
+*.pfx
+*.p12
+*.pem
+*.key
+*.dmp
+
+/backups/
+/backup/
+/database/backups/
+/database/dumps/
+/private-data/
+
+/docs/audit/
+/docs/modernization/
+
+/artifacts/
+/releases/
+/installer/output/
+
+
+# Third-party connector source code
+/mysql-connector-j-9.1.0/src/
+
+# Generated files
+*.class
+*.log
+/out/
+/build/
+/target/
+/dist/
+
+# IDE files
+.idea/
+*.iml
+
+# Private documents
+/docs/audit/
+/docs/modernization/
+
+# Sensitive files
+.env
+.env.*
+!.env.example
+/backups/
+/private-data/
+
+
+# Final publishing exclusions
+/mysql-connector-j-9.1.0/src/
+/docs/audit/
+/docs/modernization/
+/.idea/
+*.iml
+/build/
+/out/
+/target/
+/dist/
+*.class
+*.log
+.env
+.env.*
+!.env.example
+/backups/
+/backup/
+/database/dumps/
+/database/backups/
+/private-data/
+secrets/
+credentials/
+

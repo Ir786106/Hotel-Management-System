@@ -1,0 +1,161 @@
+package Hotel.Management.System;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+final class StayOperations {
+    private static final String ACTIVE = "(checkout_time IS NULL OR checkout_time = '')";
+
+    record Balance(String customerId, String room, String name, BigDecimal deposit, BigDecimal pending) {}
+
+    static BigDecimal amount(String input) {
+        BigDecimal value = new BigDecimal(input.strip()).setScale(2, RoundingMode.UNNECESSARY);
+        if (value.signum() < 0 || value.precision() > 10) {
+            throw new IllegalArgumentException("Enter a nonnegative amount with at most eight whole digits and two decimal places.");
+        }
+        return value;
+    }
+
+    static List<String> activeCustomers() throws SQLException {
+        try (var db = Database.open();
+             var query = db.prepareStatement("SELECT number FROM customer WHERE " + ACTIVE + " ORDER BY number");
+             var rows = query.executeQuery()) {
+            List<String> customers = new ArrayList<>();
+            while (rows.next()) customers.add(rows.getString(1));
+            return customers;
+        }
+    }
+
+    static Balance balance(String customerId) throws SQLException {
+        try (var db = Database.open()) {
+            return balance(db, customerId, false);
+        }
+    }
+
+    private static Balance balance(Connection db, String customerId, boolean lock) throws SQLException {
+        String sql = """
+                SELECT c.room, c.name, c.deposit, r.price FROM customer c
+                JOIN room r ON r.roomnumber = c.room
+                WHERE c.number = ? AND (c.checkout_time IS NULL OR c.checkout_time = '')
+                """ + (lock ? " FOR UPDATE" : "");
+        try (var query = db.prepareStatement(sql)) {
+            query.setString(1, customerId);
+            try (var row = query.executeQuery()) {
+                if (!row.next()) throw new SQLException("No active stay with a matching room.");
+                BigDecimal deposit = row.getBigDecimal(3);
+                BigDecimal rate = row.getBigDecimal(4);
+                if (deposit == null || rate == null || deposit.signum() < 0 || rate.signum() < 0) {
+                    throw new SQLException("Stay has incomplete or invalid amounts.");
+                }
+                return new Balance(customerId, row.getString(1), row.getString(2), deposit, rate.subtract(deposit));
+            }
+        }
+    }
+
+    static void checkout(Balance shown) throws SQLException {
+        transaction(db -> {
+            Balance current = balance(db, shown.customerId(), true);
+            if (!current.equals(shown) || current.pending().signum() > 0) {
+                throw new SQLException("Stay details changed or the balance remains unpaid.");
+            }
+            try (var close = db.prepareStatement("UPDATE customer SET checkout_time = ?, status = 'Checked Out' "
+                    + "WHERE number = ? AND " + ACTIVE)) {
+                close.setString(1, LocalDateTime.now().toString());
+                close.setString(2, shown.customerId());
+                requireOne(close.executeUpdate());
+            }
+            releaseRoom(db, current.room());
+        });
+    }
+
+    static void checkIn(String document, String number, String name, String gender, String country,
+                        String room, String checkIn, BigDecimal deposit) throws SQLException {
+        transaction(db -> {
+            claimRoom(db, room);
+            try (var insert = db.prepareStatement("""
+                    INSERT INTO customer (document, number, name, gender, country, room, checkintotime, deposit)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """)) {
+                insert.setString(1, document);
+                insert.setString(2, number);
+                insert.setString(3, name);
+                insert.setString(4, gender);
+                insert.setString(5, country);
+                insert.setString(6, room);
+                insert.setString(7, checkIn);
+                insert.setBigDecimal(8, deposit);
+                requireOne(insert.executeUpdate());
+            }
+        });
+    }
+
+    static void update(String id, String originalRoom, String room, String name, BigDecimal deposit) throws SQLException {
+        transaction(db -> {
+            Balance current = balance(db, id, true);
+            if (!current.room().equals(originalRoom)) throw new SQLException("Room changed. Reload the stay.");
+            if (!originalRoom.equals(room)) {
+                claimRoom(db, room);
+                releaseRoom(db, originalRoom);
+            }
+            try (var edit = db.prepareStatement("UPDATE customer SET room = ?, name = ?, deposit = ? WHERE number = ?")) {
+                edit.setString(1, room);
+                edit.setString(2, name);
+                edit.setBigDecimal(3, deposit);
+                edit.setString(4, id);
+                edit.executeUpdate();
+            }
+        });
+    }
+
+    private static void claimRoom(Connection db, String room) throws SQLException {
+        try (var claim = db.prepareStatement("""
+                UPDATE room SET availability = 'Occupied'
+                WHERE roomnumber = ? AND availability = 'Available' AND cleaning_status = 'Clean'
+                """)) {
+            claim.setString(1, room);
+            requireOne(claim.executeUpdate());
+        }
+    }
+
+    private static void releaseRoom(Connection db, String room) throws SQLException {
+        try (var release = db.prepareStatement("""
+                UPDATE room SET availability = 'Available', cleaning_status = 'Dirty'
+                WHERE roomnumber = ? AND availability = 'Occupied'
+                """)) {
+            release.setString(1, room);
+            requireOne(release.executeUpdate());
+        }
+    }
+
+    private static void requireOne(int count) throws SQLException {
+        if (count != 1) throw new SQLException("The stay or room is no longer in the expected state.");
+    }
+
+    private static void transaction(Write write) throws SQLException {
+        Session.require(Accounts.Role.RECEPTION);
+        try (var db = Database.open()) {
+            db.setAutoCommit(false);
+            try {
+                write.run(db);
+                db.commit();
+            } catch (SQLException | RuntimeException failure) {
+                try {
+                    db.rollback();
+                } catch (SQLException rollbackFailure) {
+                    failure.addSuppressed(rollbackFailure);
+                }
+                throw failure;
+            }
+        }
+    }
+
+    @FunctionalInterface
+    private interface Write {
+        void run(Connection db) throws SQLException;
+    }
+}
