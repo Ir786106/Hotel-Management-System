@@ -13,6 +13,7 @@ public class SearchRoom extends JFrame {
     private final JComboBox<String> bedType = new JComboBox<>(new String[]{"All bed types", "Single Bed", "Double Bed"});
     private final JTable table = new JTable();
     private final JButton search = new JButton("Search");
+    private final JButton export = new JButton("Export CSV");
     private final JLabel status = new JLabel(" ");
     private SwingWorker<DefaultTableModel, Void> worker;
 
@@ -40,7 +41,12 @@ public class SearchRoom extends JFrame {
         JPanel footer = new JPanel(new BorderLayout());
         JButton back = new JButton("Back");
         footer.add(status, BorderLayout.CENTER);
-        footer.add(back, BorderLayout.LINE_END);
+        JPanel footerActions = new JPanel(new FlowLayout(FlowLayout.TRAILING));
+        footerActions.add(export);
+        footerActions.add(back);
+        export.setEnabled(false);
+        export.addActionListener(event -> exportRooms());
+        footer.add(footerActions, BorderLayout.LINE_END);
         add(footer, BorderLayout.SOUTH);
         search.addActionListener(event -> load());
         back.addActionListener(event -> dispose());
@@ -87,11 +93,52 @@ public class SearchRoom extends JFrame {
         }.execute();
     }
 
+    private void exportRooms() {
+        if (!Session.hasRole(Accounts.Role.RECEPTION)) return;
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new java.io.File("room-status.csv"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        var file = chooser.getSelectedFile().toPath();
+        var rows = new java.util.ArrayList<java.util.List<String>>();
+        var headers = new java.util.ArrayList<String>();
+        for (int column = 0; column < table.getColumnCount(); column++) headers.add(table.getColumnName(column));
+        rows.add(headers);
+        for (int index = 0; index < table.getRowCount(); index++) {
+            var row = new java.util.ArrayList<String>();
+            for (int column = 0; column < table.getColumnCount(); column++) {
+                row.add(java.util.Objects.toString(table.getValueAt(index, column), ""));
+            }
+            rows.add(row);
+        }
+        export.setEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception {
+                RoomCsv.write(file, rows);
+                return null;
+            }
+            @Override protected void done() {
+                if (!isDisplayable()) return;
+                try {
+                    get();
+                    status.setText("Room status CSV saved.");
+                } catch (InterruptedException failure) {
+                    Thread.currentThread().interrupt();
+                    status.setText("Export interrupted.");
+                } catch (ExecutionException failure) {
+                    status.setText("Could not save CSV. Choose a new writable filename.");
+                } finally {
+                    export.setEnabled(search.isEnabled() && table.getRowCount() > 0);
+                }
+            }
+        }.execute();
+    }
+
     private void load() {
         if (!search.isEnabled()) return;
         String bed = bedType.getSelectedIndex() == 0 ? null : (String) bedType.getSelectedItem();
         boolean onlyAvailable = available.isSelected();
         search.setEnabled(false);
+        export.setEnabled(false);
         status.setText("Loading rooms…");
         worker = new SwingWorker<>() {
             @Override protected DefaultTableModel doInBackground() throws Exception {
@@ -102,6 +149,7 @@ public class SearchRoom extends JFrame {
                 try {
                     DefaultTableModel model = get();
                     table.setModel(model);
+                    export.setEnabled(model.getRowCount() > 0);
                     status.setText(model.getRowCount() == 0 ? "No rooms match." : "Showing up to 500 matching rooms.");
                 } catch (InterruptedException failure) {
                     Thread.currentThread().interrupt();

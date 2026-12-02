@@ -30,17 +30,35 @@ public final class ModernizationSmoke {
             salt[0] = 1;
             require(!Accounts.matches(passphrase, salt, hash), "different salt");
             System.out.println("PASS exact-money validation and password derivation");
+            var csv = java.nio.file.Files.createTempDirectory(java.nio.file.Path.of(args[0]), "csv-check");
+            var output = csv.resolve("rooms.csv");
+            RoomCsv.write(output, java.util.List.of(java.util.List.of("Room", "A,5", "=1+1")));
+            require(java.nio.file.Files.readString(output).equals("\"Room\",\"A,5\",\"'=1+1\"\r\n"), "CSV escaping");
+            try {
+                RoomCsv.write(output, java.util.List.of());
+                throw new AssertionError("CSV exporter must not overwrite an existing file");
+            } catch (java.nio.file.FileAlreadyExistsException expected) {
+                System.out.println("PASS room CSV escaping and non-overwrite");
+            }
             if (GraphicsEnvironment.isHeadless()) {
                 System.out.println("SKIP Swing checks in headless environment");
                 return;
             }
+            require(new DashboardMetrics(3, 1, 2, 0).occupancyPercent().orElseThrow() == 67, "occupancy rounding");
+            require(new DashboardMetrics(0, 0, 0, 0).occupancyPercent().isEmpty(), "undefined occupancy for empty hotel");
             Splash.main(new String[0]);
             await(() -> java.util.Arrays.stream(Window.getWindows()).anyMatch(w -> w instanceof Login && w.isShowing()));
+            SwingUtilities.invokeAndWait(() -> {
+                for (Window window : Window.getWindows()) {
+                    if (window instanceof Login && window.isShowing()) snapshot(window, args[0], "Login-offline");
+                }
+            });
             System.out.println("PASS packaged entrypoint reached visible login");
             var search = new AtomicReference<SearchRoom>();
             var checkout = new AtomicReference<CheckOut>();
             SwingUtilities.invokeAndWait(() -> {
                 for (Window window : Window.getWindows()) window.dispose();
+                Session.signIn("offline-fixture", Accounts.Role.RECEPTION);
                 search.set(new SearchRoom());
                 checkout.set(new CheckOut());
             });
@@ -56,6 +74,27 @@ public final class ModernizationSmoke {
             });
             System.out.println("PASS Search Room remains visible on missing configuration");
             System.out.println("PASS checkout stays disabled when no balance has loaded");
+            var dashboard = new AtomicReference<Dashboard>();
+            SwingUtilities.invokeAndWait(() -> {
+                search.get().dispose();
+                checkout.get().dispose();
+                Session.signIn("offline-fixture", Accounts.Role.RECEPTION);
+                dashboard.set(new Dashboard());
+            });
+            await(() -> labelContains(dashboard.get(), "Room overview unavailable"));
+            SwingUtilities.invokeAndWait(() -> snapshot(dashboard.get(), args[0], "Dashboard-offline"));
+            Session.signOut();
+            System.out.println("PASS dashboard renders with unavailable metrics and no invented zero counts");
+            var bookings = new AtomicReference<Reservations>();
+            SwingUtilities.invokeAndWait(() -> {
+                dashboard.get().dispose();
+                Session.signIn("offline-fixture", Accounts.Role.RECEPTION);
+                bookings.set(new Reservations());
+            });
+            await(() -> labelContains(bookings.get(), "Action could not be completed"));
+            SwingUtilities.invokeAndWait(() -> snapshot(bookings.get(), args[0], "Reservations-offline"));
+            Session.signOut();
+            System.out.println("PASS Reservations opens with recoverable offline feedback");
         } finally {
             SwingUtilities.invokeAndWait(() -> {
                 for (Window window : Window.getWindows()) window.dispose();

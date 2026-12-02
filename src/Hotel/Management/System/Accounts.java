@@ -14,11 +14,11 @@ final class Accounts {
     private static final byte[] UNKNOWN_SALT = new byte[16];
     private static final byte[] UNKNOWN_HASH = new byte[32];
 
-    static boolean authenticate(String username, char[] password, Role required)
+    static Role authenticate(String username, char[] password, Role required)
             throws SQLException, GeneralSecurityException {
         byte[] salt = UNKNOWN_SALT;
         byte[] expected = UNKNOWN_HASH;
-        boolean allowed = false;
+        Role role = null;
         try (var db = Database.open();
              var query = db.prepareStatement("SELECT password_salt, password_hash, role, enabled FROM app_account WHERE username = ?")) {
             query.setString(1, username.strip());
@@ -26,11 +26,11 @@ final class Accounts {
                 if (rows.next()) {
                     salt = rows.getBytes(1);
                     expected = rows.getBytes(2);
-                    allowed = required.name().equals(rows.getString(3)) && rows.getBoolean(4);
+                    if (rows.getBoolean(4)) role = Role.valueOf(rows.getString(3));
                 }
             }
         }
-        return matches(password, salt, expected) && allowed;
+        return matches(password, salt, expected) && (required == null || required == role) ? role : null;
     }
 
     static boolean matches(char[] password, byte[] salt, byte[] expected) throws GeneralSecurityException {

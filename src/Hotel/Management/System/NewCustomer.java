@@ -107,10 +107,9 @@ public class NewCustomer extends JFrame implements ActionListener {
 
         choice1 = new Choice();
         try {
-            connection conn = new connection();
-            ResultSet rs = conn.statement.executeQuery("SELECT roomnumber FROM room WHERE availability = 'Available' AND cleaning_status = 'Clean'");
-            while (rs.next()) {
-                choice1.add(rs.getString("roomnumber"));
+            var choices = RoomSearch.find(null, true);
+            for (int index = 0; index < choices.getRowCount(); index++) {
+                choice1.add((String) choices.getValueAt(index, 0));
             }
         } catch (Exception e) {
             e.printStackTrace();

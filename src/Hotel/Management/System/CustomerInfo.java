@@ -1,6 +1,5 @@
 package Hotel.Management.System;
 
-import net.proteanit.sql.DbUtils;
 
 import javax.swing.*;
 import java.awt.*;
@@ -58,11 +57,10 @@ public class CustomerInfo extends JFrame {
         scrollPane.setBounds(10, 20, 870, 470);
         panel.add(scrollPane);
 
-        try {
-            connection conn = new connection();
-            String query = "SELECT document AS 'ID', number AS 'Number', name AS 'Name', gender AS 'Gender', country AS 'Country', room AS 'Room', checkintotime AS 'Check In', checkout_time AS 'Check Out', deposit AS 'Deposit' FROM customer";
+        try (connection conn = new connection()) {
+            String query = "SELECT document AS 'ID', CONCAT('…', RIGHT(number, 4)) AS 'Number', name AS 'Name', gender AS 'Gender', country AS 'Country', room AS 'Room', checkintotime AS 'Check In', checkout_time AS 'Check Out', deposit AS 'Deposit' FROM customer";
             ResultSet resultSet = conn.statement.executeQuery(query);
-            table.setModel(DbUtils.resultSetToTableModel(resultSet));
+            table.setModel(ResultTables.read(resultSet));
         } catch (Exception e) {
             e.printStackTrace();
         }

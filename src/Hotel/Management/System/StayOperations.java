@@ -22,6 +22,7 @@ final class StayOperations {
     }
 
     static List<String> activeCustomers() throws SQLException {
+        Session.require(Accounts.Role.RECEPTION);
         try (var db = Database.open();
              var query = db.prepareStatement("SELECT number FROM customer WHERE " + ACTIVE + " ORDER BY number");
              var rows = query.executeQuery()) {
@@ -31,7 +32,25 @@ final class StayOperations {
         }
     }
 
+    record StayChoice(String id, String room, String guest) {
+        @Override public String toString() {
+            return room + " — " + guest;
+        }
+    }
+
+    static List<StayChoice> activeStayChoices() throws SQLException {
+        Session.require(Accounts.Role.RECEPTION);
+        try (var db = Database.open();
+             var query = db.prepareStatement("SELECT number, room, name FROM customer WHERE " + ACTIVE + " ORDER BY room, name");
+             var rows = query.executeQuery()) {
+            List<StayChoice> stays = new ArrayList<>();
+            while (rows.next()) stays.add(new StayChoice(rows.getString(1), rows.getString(2), rows.getString(3)));
+            return stays;
+        }
+    }
+
     static Balance balance(String customerId) throws SQLException {
+        Session.require(Accounts.Role.RECEPTION);
         try (var db = Database.open()) {
             return balance(db, customerId, false);
         }
@@ -77,21 +96,26 @@ final class StayOperations {
                         String room, String checkIn, BigDecimal deposit) throws SQLException {
         transaction(db -> {
             claimRoom(db, room);
-            try (var insert = db.prepareStatement("""
-                    INSERT INTO customer (document, number, name, gender, country, room, checkintotime, deposit)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """)) {
-                insert.setString(1, document);
-                insert.setString(2, number);
-                insert.setString(3, name);
-                insert.setString(4, gender);
-                insert.setString(5, country);
-                insert.setString(6, room);
-                insert.setString(7, checkIn);
-                insert.setBigDecimal(8, deposit);
-                requireOne(insert.executeUpdate());
-            }
+            insertStay(db, document, number, name, gender, country, room, checkIn, deposit);
         });
+    }
+
+    static void insertStay(Connection db, String document, String number, String name, String gender,
+                           String country, String room, String checkIn, BigDecimal deposit) throws SQLException {
+        try (var insert = db.prepareStatement("""
+                INSERT INTO customer (document, number, name, gender, country, room, checkintotime, deposit)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """)) {
+            insert.setString(1, document);
+            insert.setString(2, number);
+            insert.setString(3, name);
+            insert.setString(4, gender);
+            insert.setString(5, country);
+            insert.setString(6, room);
+            insert.setString(7, checkIn);
+            insert.setBigDecimal(8, deposit);
+            requireOne(insert.executeUpdate());
+        }
     }
 
     static void update(String id, String originalRoom, String room, String name, BigDecimal deposit) throws SQLException {
@@ -113,6 +137,21 @@ final class StayOperations {
     }
 
     private static void claimRoom(Connection db, String room) throws SQLException {
+        assignReservedRoom(db, room);
+        try (var pending = db.prepareStatement("""
+                SELECT 1 FROM room_reservation
+                WHERE roomnumber = ? AND status = 'CONFIRMED' AND departure_date > ?
+                LIMIT 1 FOR UPDATE
+                """)) {
+            pending.setString(1, room);
+            pending.setObject(2, java.time.LocalDate.now());
+            try (var conflict = pending.executeQuery()) {
+                if (conflict.next()) throw new SQLException("Room has an upcoming reservation.");
+            }
+        }
+    }
+
+    static void assignReservedRoom(Connection db, String room) throws SQLException {
         try (var claim = db.prepareStatement("""
                 UPDATE room SET availability = 'Occupied'
                 WHERE roomnumber = ? AND availability = 'Available' AND cleaning_status = 'Clean'
@@ -132,11 +171,11 @@ final class StayOperations {
         }
     }
 
-    private static void requireOne(int count) throws SQLException {
+    static void requireOne(int count) throws SQLException {
         if (count != 1) throw new SQLException("The stay or room is no longer in the expected state.");
     }
 
-    private static void transaction(Write write) throws SQLException {
+    static void transaction(Write write) throws SQLException {
         Session.require(Accounts.Role.RECEPTION);
         try (var db = Database.open()) {
             db.setAutoCommit(false);
@@ -155,7 +194,7 @@ final class StayOperations {
     }
 
     @FunctionalInterface
-    private interface Write {
+    interface Write {
         void run(Connection db) throws SQLException;
     }
 }

@@ -1,6 +1,5 @@
 package Hotel.Management.System;
 
-import net.proteanit.sql.DbUtils;
 
 import javax.swing.*;
 import java.awt.*;
@@ -24,11 +23,10 @@ public class ManagerInfo extends JFrame {
         table.setBackground(new Color(180, 200, 100));
         panel.add(table);
 
-       try {
-           connection conn = new connection();
-           String query = "select * from employee where job ='Manager'";
+       try (connection conn = new connection()) {
+           String query = "SELECT name, age, gender, job, NULL AS salary, phone, NULL AS id, email FROM employee WHERE job = 'Manager' ORDER BY name LIMIT 500";
            ResultSet resultSet=conn.statement.executeQuery(query);
-           table.setModel(DbUtils.resultSetToTableModel(resultSet));
+           table.setModel(ResultTables.read(resultSet));
        } catch (Exception e) {
            e.printStackTrace();
        }

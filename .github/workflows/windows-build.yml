@@ -1,0 +1,54 @@
+name: Windows build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-java@v5.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify LFS and build
+        shell: pwsh
+        run: |
+          git lfs fsck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/build.ps1 -Test -AppImage
+      - uses: actions/upload-artifact@v6.0.0
+        with:
+          name: hotel-management-windows-development
+          path: |
+            build/*/dist/**
+            build/*/HotelManagementSystem/**
+            build/*/SHA256SUMS.txt
+            build/*/*-offline.png
+          if-no-files-found: error
+
+  mysql:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Test room operations against disposable MySQL
+        run: bash scripts/test-fixture.sh

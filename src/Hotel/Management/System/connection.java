@@ -10,6 +10,9 @@ public final class connection implements AutoCloseable {
     public final Statement statement;
 
     public connection() throws SQLException {
+        if (!Session.hasRole(Accounts.Role.RECEPTION) && !Session.hasRole(Accounts.Role.ADMIN)) {
+            throw new SQLException("Sign in before accessing hotel data.");
+        }
         connection = Database.open();
         try {
             statement = connection.createStatement();

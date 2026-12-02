@@ -1,6 +1,5 @@
 package Hotel.Management.System;
 
-import net.proteanit.sql.DbUtils;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
@@ -10,6 +9,7 @@ import java.sql.ResultSet;
 public class PickUp extends JFrame {
 
     public PickUp() {
+        setUndecorated(true);
         // Main Panel Setup
         JPanel panel = new JPanel();
         panel.setLayout(null);
@@ -42,8 +42,7 @@ public class PickUp extends JFrame {
         filterPanel.add(carTypeCombo);
 
         // Populate car types
-        try {
-            connection conn = new connection();
+        try (connection conn = new connection()) {
             ResultSet rs = conn.statement.executeQuery("SELECT DISTINCT carname FROM driver");
             carTypeCombo.addItem("All Cars");
             while (rs.next()) {
@@ -111,7 +110,6 @@ public class PickUp extends JFrame {
         panel.add(backgroundLabel);
 
         // Frame Settings
-        setUndecorated(true);
         setLayout(null);
         setLocation(300, 90);
         setSize(900, 600);
@@ -124,7 +122,7 @@ public class PickUp extends JFrame {
         try (var db = Database.open(); var query = db.prepareStatement(sql)) {
             if (car != null) query.setString(1, car);
             try (var rows = query.executeQuery()) {
-                table.setModel(DbUtils.resultSetToTableModel(rows));
+                table.setModel(ResultTables.read(rows));
             }
 
             // Center-align all columns

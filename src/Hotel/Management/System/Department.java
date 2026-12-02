@@ -4,7 +4,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.sql.ResultSet;
-import net.proteanit.sql.DbUtils;
 
 public class Department extends JFrame {
 
@@ -67,11 +66,10 @@ public class Department extends JFrame {
     }
 
     private void loadDepartmentData() {
-        try {
-            connection conn = new connection();
-            String query = "SELECT * FROM department";
+        try (connection conn = new connection()) {
+            String query = "SELECT department, budget FROM department ORDER BY department LIMIT 500";
             ResultSet resultSet = conn.statement.executeQuery(query);
-            table.setModel(DbUtils.resultSetToTableModel(resultSet));
+            table.setModel(ResultTables.read(resultSet));
         } catch (Exception e) {
             e.printStackTrace();
             JOptionPane.showMessageDialog(this, "Error loading department data.");

@@ -6,15 +6,15 @@ import javax.swing.*;
 
 final class SignIn {
     static void submit(JFrame owner, JButton button, JTextField username, JPasswordField field,
-                       Accounts.Role role, Runnable success) {
+                       Accounts.Role requiredRole, java.util.function.Consumer<Accounts.Role> success) {
         String name = username.getText();
         char[] password = field.getPassword();
         field.setText("");
         button.setEnabled(false);
-        new SwingWorker<Boolean, Void>() {
-            @Override protected Boolean doInBackground() throws Exception {
+        new SwingWorker<Accounts.Role, Void>() {
+            @Override protected Accounts.Role doInBackground() throws Exception {
                 try {
-                    return Accounts.authenticate(name, password, role);
+                    return Accounts.authenticate(name, password, requiredRole);
                 } finally {
                     Arrays.fill(password, '\0');
                 }
@@ -23,9 +23,10 @@ final class SignIn {
             @Override protected void done() {
                 if (!owner.isDisplayable()) return;
                 try {
-                    if (get()) {
+                    Accounts.Role role = get();
+                    if (role != null) {
                         Session.signIn(name, role);
-                        success.run();
+                        success.accept(role);
                         owner.dispose();
                     } else {
                         JOptionPane.showMessageDialog(owner, "Invalid username or password.");

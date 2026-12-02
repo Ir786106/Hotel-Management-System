@@ -60,6 +60,10 @@ public class TotalIncome extends JFrame {
     }
 
     private void calculateTotalIncome() {
+        if (!Session.hasRole(Accounts.Role.RECEPTION)) {
+            JOptionPane.showMessageDialog(this, "Sign in as reception to view the deposit summary.");
+            return;
+        }
         try (var conn = Database.open(); var stmt = conn.createStatement()) {
 
             String query = "SELECT c.name, c.document, c.room, c.deposit, r.price, " +

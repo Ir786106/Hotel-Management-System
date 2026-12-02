@@ -22,7 +22,7 @@ public class Reception extends JFrame {
         String[] buttonNames = {
                 "New Customer Form", "Room", "Department", "All Employee Info", "Customer Info",
                 "Manager Info", "Check Out", "Update Room ",
-                "Pick Up Service", "Search Room", "Pending Amount", "Total Income"// New button added
+                "Pick Up Service", "Search Room", "Pending Amount", "Total Income", "Reservations"
         };
 
         int y = 30;
@@ -52,6 +52,7 @@ public class Reception extends JFrame {
                     case "Search Room" -> currentOpenWindow = new SearchRoom();
                     case "Pending Amount" -> currentOpenWindow = new PendingAmount();
                     case "Total Income" -> currentOpenWindow = new TotalIncome();
+                    case "Reservations" -> currentOpenWindow = new Reservations();
                 }
             });
 
