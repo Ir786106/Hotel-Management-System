@@ -1,7 +1,7 @@
-param([switch]$Installer, [string]$Version = '0.1.0')
+param([switch]$Installer, [string]$Version = '0.1.0', [string]$MavenOutput)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$target = Join-Path $root 'target'
+$target = if ($MavenOutput) { (Resolve-Path -LiteralPath $MavenOutput).ProviderPath } else { Join-Path $root 'target' }
 $jar = Join-Path $target 'hotel-management-0.1.0-SNAPSHOT.jar'
 $lib = Join-Path $target 'lib'
 if (!(Test-Path -LiteralPath $jar) -or !(Test-Path -LiteralPath $lib -PathType Container)) {

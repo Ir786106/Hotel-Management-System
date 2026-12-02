@@ -12,6 +12,7 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
     <skipTests>false</skipTests>
+    <hms.build.directory>${project.basedir}/target</hms.build.directory>
   </properties>
   <dependencies>
     <dependency>
@@ -22,6 +23,7 @@
     </dependency>
   </dependencies>
   <build>
+    <directory>${hms.build.directory}</directory>
     <sourceDirectory>src</sourceDirectory>
     <testSourceDirectory>tests</testSourceDirectory>
     <resources>

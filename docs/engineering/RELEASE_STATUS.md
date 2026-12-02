@@ -12,9 +12,9 @@
 | Booking and finance | Dated booking and reserved arrivals implemented. Repeat guest profiles and immutable folios, tax, invoices, payments and refunds remain open. Existing balances are estimates |
 | Reports | Current room status and limited legacy views. See the report catalog for all 50 requested items |
 | Dependencies | JDBC driver upgraded on the Maven path. The offline script still packages the tracked Connector/J 9.1.0. Its Oracle advisory and redistribution review remain release blockers |
-| Delivery | Portable application image includes runtime. WiX 3, signed package and clean Windows install/upgrade/uninstall evidence required for an installer release |
+| Delivery | Portable application image and a development MSI were generated with WiX validation. Signing and a clean Windows install/upgrade/uninstall sequence remain open |
 | CI | Windows build and disposable MySQL jobs configured. Hosted execution requires an authorized remote change |
-| Publication | No push, tag or GitHub release made during this work |
+| Publication | Remote main was fetched and its README-only update was merged locally. No push, tag or GitHub release made |
 
 Optional inventory, multi-property and integration features have no release commitment. Dashboard occupancy uses all physical rooms as the denominator. It carries no availability forecast, trend or revenue claims.
 

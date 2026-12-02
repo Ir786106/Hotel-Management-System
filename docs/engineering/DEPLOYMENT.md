@@ -3,7 +3,7 @@
 Use Java 21 to build the managed artifact, then run the package script. The resulting directory contains the Windows launcher, local runtime and application libraries.
 
 ```powershell
-mvn --batch-mode verify
+mvn --batch-mode clean verify
 ./scripts/package-managed.ps1
 ```
 
@@ -15,8 +15,17 @@ For an MSI, use JDK 21 with compatible WiX 3 `candle.exe` and `light.exe` on PAT
 ./scripts/package-managed.ps1 -Installer
 ```
 
-Compare the distribution files against `SHA256SUMS.txt` when packaging succeeds. The clean-install, upgrade, uninstall, signing and operator acceptance gates still apply. An unsigned local build is for synthetic development only.
+The local MSI required a Windows session where the Windows Installer service could run WiX validation. The default sandbox denied service access. Compare the distribution files against `SHA256SUMS.txt` when packaging succeeds. The clean-install, upgrade, uninstall, signing and operator acceptance gates still apply. An unsigned local build is for synthetic development only.
 
 Distribute the managed build after license and advisory review. The alternate PowerShell-only build packages the historic driver as a local fallback. A public release requires explicit owner confirmation. The CI workflow creates workflow artifacts for local verification and does not publish a release.
 
 Before any approved deployment, validate MySQL provisioning, backups and restore on a separate host, check workstation access and review guest data policies. Database provisioning and upgrades are separate from uninstalling the application.
+
+## Startup diagnostics
+
+On a graphical Windows desktop, run either launcher with the startup-check switch. It opens the sign-in frame and exits with code zero after verifying the frame initialized.
+
+    java -jar target/hotel-management-0.1.0-SNAPSHOT.jar --startup-check
+    HotelManagementSystem.exe --startup-check
+
+If an existing build output is locked by a process, configure an isolated Maven output using the hms.build.directory property and pass that same directory with package-managed.ps1 -MavenOutput. Keep project output under the workspace build directory.

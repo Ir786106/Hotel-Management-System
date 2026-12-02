@@ -29,7 +29,7 @@ The sign-in screen can launch without MySQL. For an isolated MySQL 8.4 developme
 - `bash scripts/test-fixture.sh` provisions a disposable MySQL container, compiles the project, and tests database-backed room operations. Requires Docker, Maven, Bash and OpenSSL.
 - `./scripts/package-managed.ps1` packages the Maven build with its runtime, and `-Installer` additionally requests an MSI with WiX 3. Check the [release status](docs/engineering/RELEASE_STATUS.md) for verification limits.
 
-The [Windows distribution guide](docs/engineering/DEPLOYMENT.md) covers packaging and installation gates. The [architecture](docs/engineering/ARCHITECTURE.md) describes the current packages, data model, and role boundaries. The [report catalog](docs/engineering/REPORT_CATALOG.md) tracks available reports and required data. The [security policy](SECURITY.md) explains configuration and sensitive data handling.
+See the [Windows distribution guide](docs/engineering/DEPLOYMENT.md), [dependency inventory](docs/engineering/DEPENDENCIES.md) and [screen captures](docs/engineering/SCREENSHOTS.md). The [architecture](docs/engineering/ARCHITECTURE.md) describes the current packages, data model, and role boundaries. The [report catalog](docs/engineering/REPORT_CATALOG.md) tracks available reports and required data. The [security policy](SECURITY.md) explains configuration and sensitive data handling.
 
 The MySQL JAR is governed by Oracle's supplied license. The repository does not currently establish redistribution rights for all project artwork or a first-party software license. Public distribution requires confirming both.
 

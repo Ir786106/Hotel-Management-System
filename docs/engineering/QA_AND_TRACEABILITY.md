@@ -15,7 +15,7 @@
 | Synthetic dump and restore | Room, stay, account and reservation counts and deposit sum matched in a separate schema |
 | Git LFS and secret scans | LFS passed. Redacted history and publication-eligible small-file scan passed. Whole-directory scan flagged ignored material and was not used as publication evidence |
 
-The application JAR dropped from 89,780,110 bytes at the preceding baseline to 2,249,296 bytes in the managed build (97.5% smaller) with unused large animation assets excluded. This measures package size. No controlled latency, heap, throughput or DPI benchmark was run. The captures are synthetic/offline renders of the actual windows.
+The application JAR dropped from 89,780,110 bytes at the preceding baseline to 1,994,839 bytes in the clean managed build (97.8% smaller) with unused large animation assets excluded. This measures package size. No controlled latency, heap, throughput or DPI benchmark was run. The captures are synthetic/offline renders of the actual windows.
 
 ## Audit issue map
 
@@ -42,7 +42,7 @@ The application JAR dropped from 89,780,110 bytes at the preceding baseline to 2
 | F03 | Partial | Fresh department key and decimal upsert. Legacy conflicts and concurrent admin operations untested |
 | Q01 | Verified | Offline checkout confirmation stays disabled |
 | Q02 | Verified | Room Search renders recoverable offline state |
-| R01 | Partial | Java 21 Maven and PowerShell builds and app image pass. Clean install gates remain |
+| R01 | Partial | Java 21 Maven and PowerShell builds, app image and MSI generation passed. Clean install gates remain |
 | R02 | Partial | Additive alias migration and synthetic restoration verified. Broader legacy upgrade and recovery runbook validation open |
 | Q03 | Partial | Money bounds and required forms improved in selected workflows |
 | Q04 | Partial | Retry/error state on dashboard, checkout and search. Legacy dialogs remain |
@@ -71,5 +71,5 @@ The application JAR dropped from 89,780,110 bytes at the preceding baseline to 2
 | Performance | 3/7 | Smaller JAR and workers on selected screens. No realistic workload profile |
 | Testing and reliability | 6/8 | Repeatable offline/MySQL and backup fixtures. Remaining workflow and compatibility tests open |
 | Reports and finance | 2/5 | Verified counts and sample decimal balance. No invoice, payment or revenue reconciliation |
-| Deployment | 2/5 | Runnable distribution and app image. Clean install, upgrade and signed release pending |
+| Deployment | 2/5 | Runnable JAR, portable image and generated MSI. Clean install, upgrade and signed release pending |
 | Documentation | 3/5 | Current setup, boundaries and release evidence documented. Full operator/manual coverage pending |
