@@ -1,8 +1,21 @@
 # Hotel Management System
 
+![Animated project heading](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1200&color=2563EB&width=680&lines=Hotel+Management+System;Java+Swing+%C2%B7+MySQL+%C2%B7+JDBC)
+
+![Java 21](https://img.shields.io/badge/Java-21-2563EB) ![Swing desktop](https://img.shields.io/badge/UI-Swing-0F172A) ![MySQL 8.4 fixture](https://img.shields.io/badge/Database-MySQL_8.4-2563EB)
+
 Java Swing desktop software for a single hotel. This development build supports account sign-in, front-desk room monitoring, room search and housekeeping, dated reservations, walk-in and reserved check-in, room transfers, checkout, staff and transport directories, and department budgets. See the [current scope and release gates](docs/engineering/RELEASE_STATUS.md) before connecting it to hotel data.
 
 ![Front desk dashboard showing the offline state](docs/screenshots/Dashboard-offline.png)
+
+## Roles and configuration
+
+| Role | Current scope |
+|---|---|
+| Reception | Dashboard, reservations, check-in, transfers, checkout and housekeeping |
+| Administration | Room, employee, driver and budget administration |
+
+Supply HMS_DB_URL, HMS_DB_USER and HMS_DB_PASSWORD through the launch environment. The database guide covers isolated provisioning and interactive account enrollment.
 
 ## Build and run
 
@@ -43,6 +56,7 @@ The MySQL JAR is governed by Oracle's supplied license. The repository does not 
 | UI checks skipped | Run tests in a graphical desktop session |
 
 Maintainer: [Ir786106](https://github.com/Ir786106). Report reproducible bugs without guest data or credentials.
+
 ## Project layout
 
 | Path | Contents |
@@ -53,3 +67,7 @@ Maintainer: [Ir786106](https://github.com/Ir786106). Report reproducible bugs wi
 | tests | Runnable offline and MySQL test suites |
 | docs/engineering | Setup, operator workflows, issue, module and report registers |
 | docs/screenshots | Actual screenshots captured without a live hotel database |
+
+## Roadmap
+
+The current checkout balance is an estimate. The payment and invoice ledger, independent guest profiles, complete legacy migration, and wider permission and reporting coverage remain development work. See the release status for the full gates.

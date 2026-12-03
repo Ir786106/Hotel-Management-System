@@ -16,7 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6.0.2
         with:
-          lfs: true
+          # Large historical animations are not used by either build.
+          lfs: false
           persist-credentials: false
       - uses: actions/setup-java@v5.2.0
         with:
@@ -25,17 +26,19 @@ jobs:
       - name: Verify LFS and build
         shell: pwsh
         run: |
-          git lfs fsck
+          git lfs fsck --pointers HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./scripts/build.ps1 -Test -AppImage
+          mvn --batch-mode --no-transfer-progress clean verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          java -jar target/hotel-management-0.1.0-SNAPSHOT.jar --startup-check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/package-managed.ps1
       - uses: actions/upload-artifact@v6.0.0
         with:
-          name: hotel-management-windows-development
+          name: hotel-management-windows-verification
           path: |
-            build/*/dist/**
-            build/*/HotelManagementSystem/**
             build/*/SHA256SUMS.txt
-            build/*/*-offline.png
+            target/*-offline.png
           if-no-files-found: error
 
   mysql:
@@ -52,3 +55,23 @@ jobs:
           cache: maven
       - name: Test room operations against disposable MySQL
         run: bash scripts/test-fixture.sh
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan repository history with Gitleaks
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          release=https://github.com/gitleaks/gitleaks/releases/download/v8.30.0
+          archive=gitleaks_8.30.0_linux_x64.tar.gz
+          curl --fail --silent --show-error --location --remote-name "$release/$archive"
+          curl --fail --silent --show-error --location --remote-name "$release/gitleaks_8.30.0_checksums.txt"
+          awk -v archive="$archive" '$2 == archive' gitleaks_8.30.0_checksums.txt | sha256sum --check --strict
+          tar -xzf "$archive" gitleaks
+          ./gitleaks git --redact --no-banner "$GITHUB_WORKSPACE"
