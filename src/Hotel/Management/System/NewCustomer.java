@@ -90,7 +90,7 @@ public class NewCustomer extends JFrame implements ActionListener {
         bg.add(radioButton1);
         bg.add(radioButton2);
 
-        JLabel labelcountry = new JLabel("Country:");
+        JLabel labelcountry = new JLabel("Issuing country:");
         labelcountry.setBounds(35, 220, 190, 20);
         labelcountry.setFont(new Font("Tahoma", Font.BOLD, 14));
         panel.add(labelcountry);
@@ -169,7 +169,6 @@ public class NewCustomer extends JFrame implements ActionListener {
             String name = textFieldname.getText();
             String country = textFieldcountry.getText();
             String room = choice1.getSelectedItem();
-            String checkin = dateField.getText();
             String deposit = textdeposite.getText();
 
             if (phone.isEmpty() || name.isEmpty() || gender == null || room == null || country.isEmpty() || deposit.isEmpty()) {
@@ -178,7 +177,7 @@ public class NewCustomer extends JFrame implements ActionListener {
             }
 
             try {
-                StayOperations.checkIn(idType, phone.strip(), name.strip(), gender, country.strip(), room, checkin, StayOperations.amount(deposit));
+                StayOperations.registerWalkIn(idType, phone.strip(), name.strip(), gender, country.strip(), room, StayOperations.amount(deposit));
 
                 JOptionPane.showMessageDialog(null, "New customer added successfully.");
                 clearForm();

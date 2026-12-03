@@ -1,127 +1,94 @@
 package Hotel.Management.System;
 
+import java.awt.BorderLayout;
+import java.time.LocalDate;
+import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import java.math.BigDecimal;
-import java.awt.*;
-import java.sql.*;
 
 public class TotalIncome extends JFrame {
-
-    private JTable customerTable;
-    private RoundedTextField totalIncomeField;
-    private RoundedTextField totalCustomersField;
+    private final JTable table = new JTable();
+    private final JLabel status = new JLabel(" ");
+    private final JButton refresh = new JButton("Refresh");
 
     public TotalIncome() {
-        setTitle("Total Income");
-        setLayout(null);
-        setSize(1000, 500);
-        setLocation(280, 150); // Set specific location on screen
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        getContentPane().setBackground(new Color(180, 200, 100, 255)); // Frame background color
-
-        JLabel labelIncome = new JLabel("Total Deposits:");
-        labelIncome.setBounds(30, 30, 150, 30);
-        labelIncome.setFont(new Font("Tahoma", Font.BOLD, 15));
-        labelIncome.setForeground(Color.BLACK);
-        add(labelIncome);
-
-        totalIncomeField = new RoundedTextField(10);
-        totalIncomeField.setBounds(150, 30, 200, 30);
-        totalIncomeField.setEditable(false);
-        totalIncomeField.setBackground(new Color(207, 201, 148)); // TextField background color
-        add(totalIncomeField);
-
-        JLabel labelCustomers = new JLabel("Total Customers:");
-        labelCustomers.setBounds(380, 30, 150, 30);
-        labelCustomers.setFont(new Font("Tahoma", Font.BOLD, 15));
-        labelCustomers.setForeground(Color.BLACK);
-        add(labelCustomers);
-
-        totalCustomersField = new RoundedTextField(10);
-        totalCustomersField.setBounds(510, 30, 200, 30);
-        totalCustomersField.setEditable(false);
-        totalCustomersField.setBackground(new Color(207, 201, 148)); // TextField background color
-        add(totalCustomersField);
-
-        RoundedButton calculateButton = new RoundedButton("Calculate");
-        calculateButton.setBounds(750, 30, 100, 30);
-        calculateButton.setBackground(new Color(218, 236, 141)); // Button color
-        add(calculateButton);
-
-        customerTable = new JTable();
-        JScrollPane scrollPane = new JScrollPane(customerTable);
-        scrollPane.setBounds(30, 100, 920, 330);
-        add(scrollPane);
-
-        calculateButton.addActionListener(e -> calculateTotalIncome());
-
+        super("Folio reconciliation");
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        table.getAccessibleContext().setAccessibleName("Folio totals grouped by currency");
+        add(new JScrollPane(table), BorderLayout.CENTER);
+        add(refresh, BorderLayout.NORTH);
+        add(status, BorderLayout.SOUTH);
+        refresh.addActionListener(event -> load());
+        setSize(950, 420);
+        setLocationRelativeTo(null);
         setVisible(true);
+        load();
     }
 
-    private void calculateTotalIncome() {
-        if (!Session.hasRole(Accounts.Role.RECEPTION)) {
-            JOptionPane.showMessageDialog(this, "Sign in as reception to view the deposit summary.");
-            return;
-        }
-        try (var conn = Database.open(); var stmt = conn.createStatement()) {
-
-            String query = "SELECT c.name, c.document, c.room, c.deposit, r.price, " +
-                    "c.checkintotime, c.checkout_time " +
-                    "FROM customer c JOIN room r ON c.room = r.roomnumber " +
-                    "WHERE c.checkintotime IS NOT NULL AND c.checkintotime != ''";
-
-            ResultSet rs = stmt.executeQuery(query);
-
-            String[] columnNames = {
-                    "Customer Name", "Customer ID", "Room Number", "Deposit",
-                    "Room Price", "Pending Amount", "Check-In Time", "Check-Out Time"
-            };
-
-            DefaultTableModel model = new DefaultTableModel(columnNames, 0);
-
-            BigDecimal totalIncome = BigDecimal.ZERO;
-            int totalCustomers = 0;
-
-            while (rs.next()) {
-                String name = rs.getString("name");
-                String document = rs.getString("document");
-                String room = rs.getString("room");
-                BigDecimal deposit = rs.getBigDecimal("deposit");
-                BigDecimal price = rs.getBigDecimal("price");
-                String checkin = rs.getString("checkintotime");
-                String checkout = rs.getString("checkout_time");
-                if (price == null || deposit == null) throw new java.sql.SQLException("Incomplete balance data.");
-                BigDecimal pending = price.subtract(deposit);
-
-                model.addRow(new Object[]{
-                        name, document, room, deposit, price, pending, checkin, checkout
-                });
-
-                totalIncome = totalIncome.add(deposit);
-                totalCustomers++;
+    private void load() {
+        refresh.setEnabled(false);
+        status.setText("Loading posted totals…");
+        new SwingWorker<DefaultTableModel, Void>() {
+            @Override protected DefaultTableModel doInBackground() throws Exception {
+                return loadTotals();
             }
 
-            if (totalCustomers == 0) {
-                JOptionPane.showMessageDialog(this, "No customer records found.");
+            @Override protected void done() {
+                if (!isDisplayable()) return;
+                try {
+                    table.setModel(get());
+                    status.setText("New folios only. Receipts and issued invoices are tracked separately.");
+                } catch (InterruptedException failure) {
+                    Thread.currentThread().interrupt();
+                    status.setText("Refresh interrupted.");
+                } catch (ExecutionException failure) {
+                    status.setText("Folio totals unavailable. Check the database connection and migrations.");
+                } finally {
+                    refresh.setEnabled(true);
+                }
             }
+        }.execute();
+    }
 
-            totalIncomeField.setText(String.valueOf(totalIncome));
-            totalCustomersField.setText(String.valueOf(totalCustomers));
-            customerTable.setModel(model);
-
-            // Set table background and foreground colors
-            customerTable.setBackground(new Color(207, 201, 148));
-            customerTable.setForeground(Color.BLACK);
-            customerTable.setRowHeight(25);
-
-        } catch (Exception e) {
-
-            JOptionPane.showMessageDialog(this, "Deposit summary is unavailable.");
+    static DefaultTableModel loadTotals() throws java.sql.SQLException {
+        Session.require(Accounts.Role.RECEPTION);
+        String sql = """
+                SELECT f.currency AS Currency,
+                    SUM(f.deposits) AS Deposits,
+                    SUM(f.payments) AS Payments,
+                    SUM(f.refund_total) AS Refunds,
+                    SUM(f.deposits + f.payments - f.refund_total) AS `Net receipts`,
+                    SUM(COALESCE(f.invoice_total, 0)) AS `Issued invoices`,
+                    SUM(CASE WHEN f.invoice_total IS NULL THEN GREATEST(f.balance, 0) ELSE 0 END)
+                        AS Outstanding,
+                    SUM(CASE WHEN f.invoice_total IS NULL THEN GREATEST(-f.balance, 0) ELSE 0 END)
+                        AS `Credit balances`
+                FROM (
+                  SELECT p.currency, COALESCE(r.deposits, 0) AS deposits,
+                      COALESCE(r.payments, 0) AS payments, COALESCE(x.refunds, 0) AS refund_total, i.total AS invoice_total,
+                      GREATEST(1, DATEDIFF(?, p.first_night)) * p.nightly_rate
+                        - COALESCE(r.deposits, 0) - COALESCE(r.payments, 0) + COALESCE(x.refunds, 0) AS balance
+                  FROM stay_folio p
+                  LEFT JOIN (
+                    SELECT stay_number, SUM(CASE WHEN kind = 'DEPOSIT' THEN amount ELSE 0 END) AS deposits,
+                        SUM(CASE WHEN kind = 'PAYMENT' THEN amount ELSE 0 END) AS payments
+                    FROM folio_receipt GROUP BY stay_number
+                  ) r ON r.stay_number = p.stay_number
+                  LEFT JOIN (
+                    SELECT r.stay_number, SUM(f.amount) AS refunds
+                    FROM folio_refund f JOIN folio_receipt r USING (receipt_reference) GROUP BY r.stay_number
+                  ) x ON x.stay_number = p.stay_number
+                  LEFT JOIN stay_invoice i ON i.stay_number = p.stay_number
+                ) f
+                GROUP BY f.currency ORDER BY f.currency
+                """;
+        try (var db = Database.open(); var query = db.prepareStatement(sql)) {
+            query.setObject(1, LocalDate.now());
+            return ResultTables.read(query.executeQuery());
         }
     }
 
     public static void main(String[] args) {
-        new TotalIncome();
+        SwingUtilities.invokeLater(TotalIncome::new);
     }
 }

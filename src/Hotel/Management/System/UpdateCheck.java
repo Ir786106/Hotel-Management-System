@@ -71,6 +71,7 @@ public class UpdateCheck extends JFrame {
             setBounds(25, 261, 97, 14);
         }});
         textFieldDeposit = new RoundedTextField(10);
+        textFieldDeposit.setEditable(false);
         textFieldDeposit.setBounds(248, 261, 140, 20);
         textFieldDeposit.setBackground(new Color(207, 201, 148));
         panel.add(textFieldDeposit);
@@ -174,4 +175,3 @@ public class UpdateCheck extends JFrame {
         new UpdateCheck();
     }
 }
-

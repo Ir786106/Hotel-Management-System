@@ -6,7 +6,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 public class Admin extends JFrame implements ActionListener {
-    RoundedButton add_Employee, add_Room, add_Driver, logout, budget;
+    RoundedButton add_Employee, add_Room, add_Driver, logout, budget, refunds;
 
     public Admin() {
         super("HOTEL MANAGEMENT SYSTEM");
@@ -22,6 +22,7 @@ public class Admin extends JFrame implements ActionListener {
         add_Room = new RoundedButton("ADD ROOM");
         add_Driver = new RoundedButton("ADD DRIVER");
         budget = new RoundedButton("BUDGET");
+        refunds = new RoundedButton("FOLIO REFUNDS");
         logout = new RoundedButton("LOGOUT");
 
         // Set button properties
@@ -29,6 +30,7 @@ public class Admin extends JFrame implements ActionListener {
         styleButton(add_Room);
         styleButton(add_Driver);
         styleButton(budget);
+        styleButton(refunds);
         styleButton(logout);
 
         // Set button bounds
@@ -36,6 +38,7 @@ public class Admin extends JFrame implements ActionListener {
         add_Room.setBounds(250, 310, 200, 50);
         add_Driver.setBounds(250, 390, 200, 50);
         budget.setBounds(250, 470, 200, 50);
+        refunds.setBounds(250, 550, 200, 50);
         logout.setBounds(1070, 600, 190, 30);
 
         // Add action listeners
@@ -43,6 +46,7 @@ public class Admin extends JFrame implements ActionListener {
         add_Room.addActionListener(this);
         add_Driver.addActionListener(this);
         budget.addActionListener(this);
+        refunds.addActionListener(this);
         logout.addActionListener(this);
 
         // Add buttons to the frame
@@ -50,6 +54,7 @@ public class Admin extends JFrame implements ActionListener {
         add(add_Room);
         add(add_Driver);
         add(budget);
+        add(refunds);
         add(logout);
 
         // Background image
@@ -81,6 +86,8 @@ public class Admin extends JFrame implements ActionListener {
             new AddDriver();
         } else if (e.getSource() == budget) {
             new Budget(); // You must create a 'Budget' class
+        } else if (e.getSource() == refunds) {
+            if (Session.hasRole(Accounts.Role.ADMIN)) new RefundWindow();
         } else if (e.getSource() == logout) {
             int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to logout?", "Confirm Logout", JOptionPane.YES_NO_OPTION);
             if (confirm == JOptionPane.YES_OPTION) {

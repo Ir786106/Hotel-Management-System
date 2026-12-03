@@ -51,7 +51,7 @@ The MySQL JAR is governed by Oracle's supplied license. The repository does not 
 | Symptom | Check |
 |---|---|
 | Sign-in is unavailable | Verify the target instance, HMS_DB environment values and account migration |
-| Rooms or reservations are unavailable | Apply both migrations to the isolated schema and verify the runtime account grants |
+| Rooms or reservations are unavailable | Apply all documented migrations to the isolated schema and verify the runtime account grants |
 | JDBC class missing | Keep the generated lib directory beside the JAR |
 | UI checks skipped | Run tests in a graphical desktop session |
 
@@ -70,4 +70,4 @@ Maintainer: [Ir786106](https://github.com/Ir786106). Report reproducible bugs wi
 
 ## Roadmap
 
-The current checkout balance is an estimate. The payment and invoice ledger, independent guest profiles, complete legacy migration, and wider permission and reporting coverage remain development work. See the release status for the full gates.
+New stays use a recorded folio and settled invoice. Historical stays without a verified folio require reconciliation. Full accounting controls, complete legacy migration, and wider permission and reporting coverage remain development work. See the [Phase 2 financial rules](docs/engineering/FOLIOS_AND_GUESTS.md). See the release status for the full gates.

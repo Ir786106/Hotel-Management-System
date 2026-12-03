@@ -74,3 +74,5 @@ The application JAR dropped from 89,780,110 bytes at the preceding baseline to 1
 | Reports and finance | 2/5 | Verified counts and sample decimal balance. No invoice, payment or revenue reconciliation |
 | Deployment | 2/5 | Runnable JAR, portable image and generated MSI. Clean install, upgrade and signed release pending |
 | Documentation | 3/5 | Current setup, boundaries and release evidence documented. Full operator/manual coverage pending |
+
+For the subsequent financial and guest-identity milestone, see the [Phase 2 implementation report](FINAL_MODERNIZATION_REPORT.md).

@@ -27,6 +27,13 @@ docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
 docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
   mysql -h127.0.0.1 -uroot hms_test < database/migrations/V002__dated_reservations.sql
 
+docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
+  mysql -h127.0.0.1 -uroot hms_test < database/migrations/V003__stay_folios.sql
+docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
+  mysql -h127.0.0.1 -uroot hms_test < database/migrations/V004__guest_identities.sql
+docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
+  mysql -h127.0.0.1 -uroot hms_test < database/migrations/V005__folio_credit_refunds.sql
+
 port="$(docker port "$container" 3306/tcp | awk -F: 'NR == 1 {print $NF}')"
 export HMS_DB_URL="jdbc:mysql://127.0.0.1:${port}/hms_test"
 export HMS_DB_USER=root

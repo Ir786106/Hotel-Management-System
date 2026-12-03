@@ -11,7 +11,9 @@ import java.util.List;
 final class StayOperations {
     private static final String ACTIVE = "(checkout_time IS NULL OR checkout_time = '')";
 
-    record Balance(String customerId, String room, String name, BigDecimal deposit, BigDecimal pending) {}
+    record Balance(String customerId, String room, String name, BigDecimal deposit, Folios.Totals folio) {
+        BigDecimal pending() { return folio.outstanding(); }
+    }
 
     static BigDecimal amount(String input) {
         BigDecimal value = new BigDecimal(input.strip()).setScale(2, RoundingMode.UNNECESSARY);
@@ -58,7 +60,7 @@ final class StayOperations {
 
     private static Balance balance(Connection db, String customerId, boolean lock) throws SQLException {
         String sql = """
-                SELECT c.room, c.name, c.deposit, r.price FROM customer c
+                SELECT c.room, c.name, c.deposit FROM customer c
                 JOIN room r ON r.roomnumber = c.room
                 WHERE c.number = ? AND (c.checkout_time IS NULL OR c.checkout_time = '')
                 """ + (lock ? " FOR UPDATE" : "");
@@ -66,20 +68,25 @@ final class StayOperations {
             query.setString(1, customerId);
             try (var row = query.executeQuery()) {
                 if (!row.next()) throw new SQLException("No active stay with a matching room.");
-                BigDecimal deposit = row.getBigDecimal(3);
-                BigDecimal rate = row.getBigDecimal(4);
-                if (deposit == null || rate == null || deposit.signum() < 0 || rate.signum() < 0) {
-                    throw new SQLException("Stay has incomplete or invalid amounts.");
-                }
-                return new Balance(customerId, row.getString(1), row.getString(2), deposit, rate.subtract(deposit));
+                return new Balance(customerId, row.getString(1), row.getString(2), row.getBigDecimal(3),
+                        Folios.totals(db, customerId, java.time.LocalDate.now()));
             }
         }
     }
 
-    static void checkout(Balance shown) throws SQLException {
+    static void recordPayment(String stay, String reference, String input) throws SQLException {
+        BigDecimal amount = amount(input);
+        transaction(db -> {
+            balance(db, stay, true);
+            Folios.pay(db, stay, reference, amount);
+        });
+    }
+
+    static long checkout(Balance shown) throws SQLException {
+        long[] invoice = new long[1];
         transaction(db -> {
             Balance current = balance(db, shown.customerId(), true);
-            if (!current.equals(shown) || current.pending().signum() > 0) {
+            if (!current.equals(shown) || current.pending().signum() != 0) {
                 throw new SQLException("Stay details changed or the balance remains unpaid.");
             }
             try (var close = db.prepareStatement("UPDATE customer SET checkout_time = ?, status = 'Checked Out' "
@@ -89,7 +96,9 @@ final class StayOperations {
                 requireOne(close.executeUpdate());
             }
             releaseRoom(db, current.room());
+            invoice[0] = Folios.issueInvoice(db, current.customerId(), current.folio());
         });
+        return invoice[0];
     }
 
     static void checkIn(String document, String number, String name, String gender, String country,
@@ -98,6 +107,17 @@ final class StayOperations {
             claimRoom(db, room);
             insertStay(db, document, number, name, gender, country, room, checkIn, deposit);
         });
+    }
+
+    static String registerWalkIn(String document, String reference, String name, String gender, String country,
+                                 String room, BigDecimal deposit) throws SQLException {
+        String stay = GuestProfiles.newStayNumber();
+        transaction(db -> {
+            claimRoom(db, room);
+            insertStay(db, document, stay, name, gender, country, room, LocalDateTime.now().toString(), deposit);
+            GuestProfiles.attach(db, stay, document, reference, name, country);
+        });
+        return stay;
     }
 
     static void insertStay(Connection db, String document, String number, String name, String gender,
@@ -116,21 +136,29 @@ final class StayOperations {
             insert.setBigDecimal(8, deposit);
             requireOne(insert.executeUpdate());
         }
+        Folios.open(db, number, room, deposit);
     }
 
     static void update(String id, String originalRoom, String room, String name, BigDecimal deposit) throws SQLException {
         transaction(db -> {
-            Balance current = balance(db, id, true);
-            if (!current.room().equals(originalRoom)) throw new SQLException("Room changed. Reload the stay.");
+            try (var query = db.prepareStatement("SELECT room, deposit FROM customer WHERE number = ? AND " + ACTIVE + " FOR UPDATE")) {
+                query.setString(1, id);
+                try (var row = query.executeQuery()) {
+                    if (!row.next() || !originalRoom.equals(row.getString(1))) throw new SQLException("Room changed. Reload the stay.");
+                    var originalDeposit = row.getBigDecimal(2);
+                    if (originalDeposit == null || originalDeposit.compareTo(deposit) != 0) {
+                        throw new SQLException("Deposits are immutable. Record a payment separately.");
+                    }
+                }
+            }
             if (!originalRoom.equals(room)) {
                 claimRoom(db, room);
                 releaseRoom(db, originalRoom);
             }
-            try (var edit = db.prepareStatement("UPDATE customer SET room = ?, name = ?, deposit = ? WHERE number = ?")) {
+            try (var edit = db.prepareStatement("UPDATE customer SET room = ?, name = ? WHERE number = ?")) {
                 edit.setString(1, room);
                 edit.setString(2, name);
-                edit.setBigDecimal(3, deposit);
-                edit.setString(4, id);
+                edit.setString(3, id);
                 edit.executeUpdate();
             }
         });
@@ -176,7 +204,11 @@ final class StayOperations {
     }
 
     static void transaction(Write write) throws SQLException {
-        Session.require(Accounts.Role.RECEPTION);
+        transaction(Accounts.Role.RECEPTION, write);
+    }
+
+    static void transaction(Accounts.Role role, Write write) throws SQLException {
+        Session.require(role);
         try (var db = Database.open()) {
             db.setAutoCommit(false);
             try {

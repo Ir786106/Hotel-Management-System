@@ -6,6 +6,9 @@ This setup targets an empty synthetic MySQL 8.4 instance. The bootstrap script c
 mysql --protocol=tcp --port=3307 --user=YOUR_SCHEMA_ADMIN --password --execute="source My SQL.sql"
 mysql --protocol=tcp --port=3307 --user=YOUR_SCHEMA_ADMIN --password --database=hotelMS --execute="source database/migrations/V001__account_hashes.sql"
 mysql --protocol=tcp --port=3307 --user=YOUR_SCHEMA_ADMIN --password --database=hotelMS --execute="source database/migrations/V002__dated_reservations.sql"
+mysql --protocol=tcp --port=3307 --user=YOUR_SCHEMA_ADMIN --password --database=hotelMS --execute="source database/migrations/V003__stay_folios.sql"
+mysql --protocol=tcp --port=3307 --user=YOUR_SCHEMA_ADMIN --password --database=hotelMS --execute="source database/migrations/V004__guest_identities.sql"
+mysql --protocol=tcp --port=3307 --user=YOUR_SCHEMA_ADMIN --password --database=hotelMS --execute="source database/migrations/V005__folio_credit_refunds.sql"
 ```
 
 Use a schema administrator for DDL and an authorized enrollment account for bootstrapping accounts. Configure the process environment through a protected launcher or terminal. For a temporary PowerShell session with PowerShell 7.2 or later:
@@ -23,7 +26,7 @@ Enter passphrases only in the enrollment prompt. Reconfigure the process environ
 
 ## Migration and recovery status
 
-V001 creates the account table. V002 adds the dated reservation table with room and stay references. Both scripts target the canonical expected schema. The fresh bootstrap uses canonical customer columns, driver keys and unique departments. CREATE TABLE IF NOT EXISTS does not repair old table definitions. A legacy cutover still requires mapping both customer spelling variants, validating driver plates and fares, reconciling duplicate departments, preserving original guest identifiers, and documenting legacy balances. The disposable legacy customer CLI copied historical aliases without removing them. A synthetic MySQL 8.4 dump and restore matched the compared row counts and deposit sum. Full legacy-data import and operational recovery remain open.
+V001 creates the account table. V002 adds dated reservations. Apply V003 and V004 afterward for new-stay folios and guest links. Both scripts target the canonical expected schema. The fresh bootstrap uses canonical customer columns, driver keys and unique departments. CREATE TABLE IF NOT EXISTS does not repair old table definitions. A legacy cutover still requires mapping both customer spelling variants, validating driver plates and fares, reconciling duplicate departments, preserving original guest identifiers, and documenting legacy balances. The disposable legacy customer CLI copied historical aliases without removing them. A synthetic MySQL 8.4 dump and restore matched the compared row counts and deposit sum. Full legacy-data import and operational recovery remain open.
 
 Before any future operational upgrade, obtain a transaction-consistent logical dump with the operator's backup account and approved storage. Restore it under a new schema on an isolated server, record version and row counts, and reconcile occupancy, active stays and deposit totals before applying migrations. Retain the untouched source and reference backup throughout the trial. Validate a rollback by reconnecting the old application to the preserved old schema without replaying operations blindly.
 

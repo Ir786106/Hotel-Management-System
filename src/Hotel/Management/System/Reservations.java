@@ -89,23 +89,25 @@ final class Reservations extends JFrame {
         var booking = selection();
         if (booking == null) return;
         var document = new JTextField(20);
+        var documentNumber = new JTextField(20);
         var gender = new JTextField(20);
         var country = new JTextField(20);
         var deposit = new JTextField("0.00", 20);
-        JPanel form = form("Document type", document, "Gender", gender, "Country", country, "Deposit", deposit);
+        JPanel form = form("Document type", document, "Document reference", documentNumber, "Gender", gender, "Issuing country", country, "Deposit", deposit);
         if (JOptionPane.showConfirmDialog(this, form, "Check in to room " + booking.room(), JOptionPane.OK_CANCEL_OPTION)
                 != JOptionPane.OK_OPTION) return;
         try {
             var amount = StayOperations.amount(deposit.getText());
             String kind = document.getText();
+            String identity = documentNumber.getText();
             String presentation = gender.getText();
             String nationality = country.getText();
-            if (kind.isBlank() || presentation.isBlank() || nationality.isBlank()) {
+            if (kind.isBlank() || identity.isBlank() || presentation.isBlank() || nationality.isBlank()) {
                 status.setText("Fill in the required guest fields.");
                 return;
             }
             run(() -> {
-                RoomReservations.checkIn(booking.reference(), kind, presentation, nationality, amount);
+                RoomReservations.checkIn(booking.reference(), kind, identity, presentation, nationality, amount);
                 return null;
             }, result -> SwingUtilities.invokeLater(this::load));
         } catch (IllegalArgumentException | ArithmeticException invalid) {

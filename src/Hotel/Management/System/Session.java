@@ -16,11 +16,12 @@ final class Session {
         principal = null;
     }
 
-    static void require(Accounts.Role role) throws SQLException {
+    static Principal require(Accounts.Role role) throws SQLException {
         Principal current = principal;
         if (current == null || current.role() != role) {
             throw new SQLException("The operation requires an authorized session.");
         }
+        return current;
     }
 
     static boolean hasRole(Accounts.Role role) {

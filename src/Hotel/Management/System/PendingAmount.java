@@ -78,7 +78,7 @@ public class PendingAmount extends JFrame {
         try {
             var balance = StayOperations.balance(id);
             customerNameField.setText("Customer Name: " + balance.name());
-            pendingAmountField.setText("Estimated balance: " + balance.pending().toPlainString());
+            pendingAmountField.setText("Folio balance: " + balance.pending().toPlainString() + " " + balance.folio().currency());
         } catch (java.sql.SQLException failure) {
             JOptionPane.showMessageDialog(this, "Unable to load the selected stay balance.");
         }

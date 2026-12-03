@@ -82,16 +82,90 @@ public final class StayIntegration {
             RoomReservations.cancel(winnerRef);
             RoomReservations.cancel(adjacent);
             String arrivalToday = RoomReservations.reserve("TEST-B", "Synthetic Arrival", today, today.plusDays(1));
-            RoomReservations.checkIn(arrivalToday, "Synthetic", "Unspecified", "Synthetic", RATE);
+            RoomReservations.checkIn(arrivalToday, "Synthetic", "DOC-42", "Unspecified", "Synthetic", new BigDecimal("25.50"));
             require(RoomReservations.list().stream().anyMatch(booking -> booking.reference().equals(arrivalToday)
                     && "CHECKED_IN".equals(booking.status())), "reserved arrival updates reservation state");
             String reservedStay = StayOperations.activeCustomers().getFirst();
-            StayOperations.checkout(StayOperations.balance(reservedStay));
+            var unpaid = StayOperations.balance(reservedStay);
+            require(unpaid.pending().equals(new BigDecimal("100.00")), "opening deposit is allocated separately");
+            rejectsSql(() -> StayOperations.checkout(unpaid), "unpaid checkout");
+            try (var db = Database.open(); var change = db.prepareStatement("UPDATE room SET price = 200.00 WHERE roomnumber = 'TEST-B'")) {
+                change.executeUpdate();
+            }
+            require(StayOperations.balance(reservedStay).pending().equals(new BigDecimal("100.00")), "catalog changes cannot reprice a folio");
+            StayOperations.recordPayment(reservedStay, "synthetic-receipt", "100.00");
+            StayOperations.recordPayment(reservedStay, "synthetic-receipt", "100.00");
+            rejectsSql(() -> StayOperations.recordPayment(reservedStay, "synthetic-receipt", "1.00"), "conflicting receipt retry");
+            var settled = StayOperations.balance(reservedStay);
+            require(settled.pending().signum() == 0 && settled.folio().receipts().compareTo(RATE) == 0, "idempotent payment settlement");
+            long invoice = StayOperations.checkout(settled);
+            rejectsSql(() -> StayOperations.checkout(settled), "duplicate invoice");
+            try (var db = Database.open(); var query = db.prepareStatement("""
+                    SELECT i.total, n.amount FROM stay_invoice i JOIN invoice_night n USING (invoice_number)
+                    WHERE i.invoice_number = ?
+                    """)) {
+                query.setLong(1, invoice);
+                try (var row = query.executeQuery()) {
+                    require(row.next() && row.getBigDecimal(1).compareTo(RATE) == 0
+                            && row.getBigDecimal(2).compareTo(RATE) == 0 && !row.next(), "invoice preserves captured nightly rate");
+                }
+            }
+            System.out.println("PASS immutable nightly rate, receipt retry, exact settlement and unique invoice");
+            RoomCondition.markClean("TEST-B");
+            String repeatStay = StayOperations.registerWalkIn("Synthetic", " doc-42 ", "Synthetic Arrival",
+                    "Unspecified", "Synthetic", "TEST-B", new BigDecimal("205.00"));
+            require(!repeatStay.equals(reservedStay), "repeat visit has a distinct stay key");
+            try (var db = Database.open(); var query = db.prepareStatement("""
+                    SELECT COUNT(*), COUNT(DISTINCT guest_id) FROM guest_stay WHERE stay_number IN (?, ?)
+                    """)) {
+                query.setString(1, reservedStay);
+                query.setString(2, repeatStay);
+                try (var row = query.executeQuery()) {
+                    require(row.next() && row.getInt(1) == 2 && row.getInt(2) == 1, "repeat visit links to same guest");
+                }
+            }
+            var credit = StayOperations.balance(repeatStay);
+            require(credit.pending().compareTo(new BigDecimal("-5.00")) == 0, "opening credit is preserved");
+            rejectsSql(() -> StayOperations.checkout(credit), "credit checkout");
+            var refundReceipt = new FolioRefunds.Receipt("deposit:" + repeatStay, repeatStay, "TEST-B",
+                    new BigDecimal("205.00"), credit.folio().currency());
+            rejectsSql(() -> FolioRefunds.record(refundReceipt, "refund-001", "5.00", "Synthetic credit"), "reception refund");
+            Session.signIn("integration-admin", Accounts.Role.ADMIN);
+            require(FolioRefunds.openReceipts().contains(refundReceipt), "administration can select original receipt");
+            rejectsSql(() -> FolioRefunds.record(refundReceipt, "refund-001", "6.00", "Synthetic credit"), "refund exceeds credit");
+            FolioRefunds.record(refundReceipt, "refund-001", "5.00", "Synthetic credit");
+            FolioRefunds.record(refundReceipt, "refund-001", "5.00", "Synthetic credit");
+            Session.signIn("integration-reception", Accounts.Role.RECEPTION);
+            StayOperations.checkout(StayOperations.balance(repeatStay));
+            System.out.println("PASS authorized credit refund, cap, idempotent retry and settlement");
+            var reconciliation = TotalIncome.loadTotals();
+            require(reconciliation.getRowCount() == 1, "one configured currency in the fixture");
+            String[] totals = {"356.00", "100.00", "5.00", "451.00", "451.00", "0.00", "0.00"};
+            for (int i = 0; i < totals.length; i++) {
+                require(new BigDecimal(totals[i]).compareTo((BigDecimal) reconciliation.getValueAt(0, i + 1)) == 0,
+                        "reconciliation field " + reconciliation.getColumnName(i + 1));
+            }
+            System.out.println("PASS currency-grouped deposits, refunds, receipts, invoices and open-balance reconciliation");
+            System.out.println("PASS repeat guest identity and independent stay keys");
             require(roomState("TEST-B").equals("Available/Dirty"), "reserved stay has normal checkout");
             System.out.println("PASS concurrent reservations, adjacent dates, walk-in protection and reserved arrival");
         } finally {
             Session.signOut();
         }
+    }
+
+    private static void rejectsSql(SqlAction operation, String description) throws Exception {
+        try {
+            operation.run();
+            throw new AssertionError("Expected refusal: " + description);
+        } catch (SQLException expected) {
+            // Expected transactional refusal.
+        }
+    }
+
+    @FunctionalInterface
+    private interface SqlAction {
+        void run() throws Exception;
     }
 
     private static String reserve(CountDownLatch start, java.time.LocalDate arrival, java.time.LocalDate departure)

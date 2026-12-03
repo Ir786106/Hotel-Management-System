@@ -56,6 +56,15 @@ try {
     Get-Content -Raw 'database/migrations/V002__dated_reservations.sql' | & $mysql @client hms_test
     if ($LASTEXITCODE) { throw 'Reservation migration failed.' }
 
+    foreach ($attempt in 1..2) {
+        Get-Content -Raw 'database/migrations/V003__stay_folios.sql' | & $mysql @client hms_test
+        if ($LASTEXITCODE) { throw 'Folio migration failed.' }
+    }
+
+    Get-Content -Raw 'database/migrations/V004__guest_identities.sql' | & $mysql @client hms_test
+    if ($LASTEXITCODE) { throw 'Guest identity migration failed.' }
+    Get-Content -Raw 'database/migrations/V005__folio_credit_refunds.sql' | & $mysql @client hms_test
+    if ($LASTEXITCODE) { throw 'Refund migration failed.' }
     $env:HMS_DB_URL = "jdbc:mysql://127.0.0.1:$port/hms_test"
     $env:HMS_DB_USER = 'root'
     $env:HMS_DB_PASSWORD = $password
@@ -85,11 +94,11 @@ try {
     if ($LASTEXITCODE) { throw 'Synthetic restore setup failed.' }
     Get-Content -Raw -LiteralPath $backup | & $mysql @client hms_restore
     if ($LASTEXITCODE) { throw 'Synthetic restore failed.' }
-    $counts = 'SELECT (SELECT COUNT(*) FROM room), (SELECT COUNT(*) FROM customer), (SELECT COUNT(*) FROM app_account), (SELECT SUM(deposit) FROM customer), (SELECT COUNT(*) FROM room_reservation)'
+    $counts = 'SELECT (SELECT COUNT(*) FROM room), (SELECT COUNT(*) FROM customer), (SELECT COUNT(*) FROM app_account), (SELECT SUM(deposit) FROM customer), (SELECT COUNT(*) FROM room_reservation), (SELECT COUNT(*) FROM guest_stay), (SELECT SUM(amount) FROM folio_receipt), (SELECT SUM(total) FROM stay_invoice), (SELECT SUM(amount) FROM folio_refund)'
     $expected = & $mysql @client hms_test -e $counts
     $actual = & $mysql @client hms_restore -e $counts
     if ($LASTEXITCODE -or !$expected -or $expected -ne $actual) { throw 'Restored totals differ.' }
-    Write-Output 'PASS restored synthetic room/stay/account/reservation counts and deposit total'
+    Write-Output 'PASS restored synthetic room/stay/account/reservation counts and deposit total, guest links, receipts, refunds and invoices'
     Remove-Item -LiteralPath $backup
 } finally {
     if (Test-Path -LiteralPath $init) { Remove-Item -LiteralPath $init }

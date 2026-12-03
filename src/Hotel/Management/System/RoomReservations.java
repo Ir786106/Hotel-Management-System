@@ -78,12 +78,12 @@ final class RoomReservations {
         });
     }
 
-    static void checkIn(String reference, String document, String gender, String country, BigDecimal deposit)
+    static void checkIn(String reference, String document, String documentNumber, String gender, String country, BigDecimal deposit)
             throws SQLException {
         String documentType = requiredText(document, 30);
         String guestGender = requiredText(gender, 30);
         String guestCountry = requiredText(country, 30);
-        String stay = UUID.randomUUID().toString().replace("-", "").substring(0, 30);
+        String stay = GuestProfiles.newStayNumber();
         StayOperations.transaction(db -> {
             Booking booking = find(db, reference);
             LocalDate today = LocalDate.now();
@@ -98,6 +98,7 @@ final class RoomReservations {
                     """)) {
                 StayOperations.insertStay(db, documentType, stay, booking.guest(), guestGender, guestCountry,
                         booking.room(), java.time.LocalDateTime.now().toString(), deposit);
+                GuestProfiles.attach(db, stay, documentType, documentNumber, booking.guest(), guestCountry);
                 update.setString(1, stay);
                 update.setString(2, reference);
                 StayOperations.requireOne(update.executeUpdate());

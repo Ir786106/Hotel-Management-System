@@ -29,6 +29,9 @@ public final class ModernizationSmoke {
             require(!Accounts.matches(new char[]{'x'}, salt, hash), "wrong passphrase");
             salt[0] = 1;
             require(!Accounts.matches(passphrase, salt, hash), "different salt");
+            var arrival = java.time.LocalDate.of(2026, 1, 1);
+            require(Folios.nights(arrival, arrival) == 1, "same-day minimum");
+            require(Folios.nights(arrival, arrival.plusDays(3)) == 3, "elapsed stay nights");
             System.out.println("PASS exact-money validation and password derivation");
             var csv = java.nio.file.Files.createTempDirectory(java.nio.file.Path.of(args[0]), "csv-check");
             var output = csv.resolve("rooms.csv");
@@ -95,6 +98,26 @@ public final class ModernizationSmoke {
             SwingUtilities.invokeAndWait(() -> snapshot(bookings.get(), args[0], "Reservations-offline"));
             Session.signOut();
             System.out.println("PASS Reservations opens with recoverable offline feedback");
+            var refunds = new AtomicReference<RefundWindow>();
+            var totals = new AtomicReference<TotalIncome>();
+            SwingUtilities.invokeAndWait(() -> {
+                bookings.get().dispose();
+                Session.signIn("offline-fixture", Accounts.Role.ADMIN);
+                refunds.set(new RefundWindow());
+            });
+            await(() -> labelContains(refunds.get(), "Refund unavailable"));
+            SwingUtilities.invokeAndWait(() -> {
+                var submit = findButton(refunds.get(), "Record refund");
+                require(submit != null && !submit.isEnabled(), "refund stays disabled without an original receipt");
+                snapshot(refunds.get(), args[0], "Refunds-offline");
+                refunds.get().dispose();
+                Session.signIn("offline-fixture", Accounts.Role.RECEPTION);
+                totals.set(new TotalIncome());
+            });
+            await(() -> labelContains(totals.get(), "Folio totals unavailable"));
+            SwingUtilities.invokeAndWait(() -> snapshot(totals.get(), args[0], "Folio-reconciliation-offline"));
+            Session.signOut();
+            System.out.println("PASS refund and folio reconciliation windows handle offline startup");
         } finally {
             SwingUtilities.invokeAndWait(() -> {
                 for (Window window : Window.getWindows()) window.dispose();

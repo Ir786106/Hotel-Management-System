@@ -33,11 +33,11 @@ Status describes implementation in the current source. Offline UI and export enc
 | RPT-027 | Daily Revenue | Open |
 | RPT-028 | Monthly Revenue | Open |
 | RPT-029 | Annual Revenue | Open |
-| RPT-030 | Outstanding Balances | Pending Amount: legacy estimate only. Ledger-based outstanding report remains open. |
-| RPT-031 | Payment Summary | Open |
+| RPT-030 | Outstanding Balances | Pending Amount and Folio reconciliation show balances for new folios. Historical balances remain excluded. |
+| RPT-031 | Payment Summary | New-folio receipts by currency. Date and method filters remain open. |
 | RPT-032 | Payment Method Analysis | Open |
-| RPT-033 | Deposit Summary | Total Income screen contains the deposit summary. Revenue and settlements remain separate requirements. |
-| RPT-034 | Refund Report | Open |
+| RPT-033 | Deposit Summary | Folio reconciliation shows deposits, later payments and issued-invoice totals separately. |
+| RPT-034 | Refund Report | Open-credit refund totals appear separately by currency. Dedicated itemized refund report remains open. |
 | RPT-035 | Tax Summary | Open |
 | RPT-036 | Discount Summary | Open |
 | RPT-037 | Invoice Register | Open |
