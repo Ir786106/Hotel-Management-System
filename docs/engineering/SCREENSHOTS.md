@@ -1,13 +1,23 @@
 # Desktop captures
 
-These images render the actual Swing windows with fictional or unavailable data. The audit fixture used a 1280×720 AWT desktop with graphics scale 1.5. Capture dimensions are window render sizes in logical pixels. Original captures remain in the local audit directory.
+These are renders of real Swing windows from offline smoke tests. Staff names are synthetic and unavailable room metrics are shown as dashes.
 
-| Window | Current capture | State |
+| Window | Baseline | Redesign |
 |---|---|---|
-| Sign-in | [Login](../screenshots/Login-offline.png) | Empty account fields and keyboard default action |
-| Front desk overview | [Dashboard](../screenshots/Dashboard-offline.png) | Unavailable metrics explicitly shown |
-| Room Search | [Search Room](../screenshots/SearchRoom-offline.png) | Recoverable offline result |
-| Checkout | [Checkout](../screenshots/CheckOut-offline.png) | No loaded stay, confirmation disabled |
-| Reservations | [Reservations](../screenshots/Reservations-offline.png) | Recoverable offline result |
+| Sign-in | [Before](../screenshots/before/Login-offline.png) | [After](../screenshots/after/Login-offline.png) |
+| Front desk | [Before](../screenshots/before/Dashboard-offline.png) | [After](../screenshots/after/Dashboard-offline.png) |
+| Reservations | [Before](../screenshots/before/Reservations-offline.png) | [After](../screenshots/after/Reservations-offline.png) |
+| Rooms | [Before](../screenshots/before/SearchRoom-offline.png) | [After](../screenshots/after/SearchRoom-offline.png) |
+| Checkout | [Before](../screenshots/before/CheckOut-offline.png) | [After](../screenshots/after/CheckOut-offline.png) |
 
-The screenshots cover the redesigned development screens and offline recovery. The broader desktop scaling and keyboard-access matrix remains open.
+## Themes
+
+![Front desk in light mode](../screenshots/after/Desktop-light.png)
+
+![Front desk in dark mode](../screenshots/after/Desktop-dark.png)
+
+## Workflows
+
+[Walk-in check-in](../screenshots/after/Module-NewCustomer.png) · [Guests and stays](../screenshots/after/Module-CustomerInfo.png) · [Administration](../screenshots/after/Administration.png) · [Employees](../screenshots/after/Module-Employee.png) · [Budgets](../screenshots/after/Module-Budget.png) · [Folio reconciliation](../screenshots/after/Folio-reconciliation-offline.png) · [Refunds](../screenshots/after/Refunds-offline.png)
+
+Theme controls are available in the workspace header and sign-in window.

@@ -1,102 +1,86 @@
 package Hotel.Management.System;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.*;
 import java.util.concurrent.ExecutionException;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
-public class Dashboard extends JFrame {
-    private static final Color CANVAS = new Color(0xF5F7FA);
-    private static final Color INK = new Color(0x0F172A);
-    private static final Color SECONDARY = new Color(0x475569);
-    private final JLabel status = new JLabel(" ");
+public class Dashboard extends Workspace {
+    private final JLabel status = Ui.muted(" ");
     private final JButton refresh = new JButton("Refresh");
     private final JLabel[] values = new JLabel[5];
+    private final JProgressBar occupancy = new JProgressBar(0, 100);
 
     public Dashboard() {
-        super("Hotel Management System");
-        Branding.apply(this);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
-        JPanel page = new JPanel(new BorderLayout(0, 20));
-        page.setBackground(CANVAS);
-        page.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-        JLabel title = new JLabel("Front desk overview", Branding.mark(), SwingConstants.LEADING);
-        title.setForeground(INK);
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 26f));
-        page.add(title, BorderLayout.NORTH);
+        super("Front desk", Accounts.Role.RECEPTION);
+        var reservations = new Destination("Reservations", "B", Reservations::new);
+        var checkIn = new Destination("Walk-in check-in", "+", NewCustomer::new);
+        var rooms = new Destination("Rooms and housekeeping", "R", Room::new);
+        var checkout = new Destination("Check-out", "−", CheckOut::new);
+        group("HOTEL OPERATIONS", reservations, checkIn, checkout, rooms,
+                new Destination("Search rooms", "S", SearchRoom::new),
+                new Destination("Guests and stays", "G", CustomerInfo::new),
+                new Destination("Update stay", "U", UpdateCheck::new));
+        group("HOTEL TEAM", new Destination("Employees", "E", Employee::new),
+                new Destination("Managers", "M", ManagerInfo::new),
+                new Destination("Departments", "D", Department::new),
+                new Destination("Transport", "T", PickUp::new));
+        group("FINANCE", new Destination("Pending amount", "$", PendingAmount::new),
+                new Destination("Folio reconciliation", "F", TotalIncome::new));
 
-        JPanel metrics = new JPanel(new GridLayout(0, 2, 12, 12));
+        var page = new JPanel(new BorderLayout(0, 18));
+        page.setBorder(new EmptyBorder(24, 24, 24, 24));
+        var header = new JPanel(new BorderLayout(12, 4));
+        header.setOpaque(false);
+        header.add(Ui.heading("Front desk overview"), BorderLayout.WEST);
+        header.add(refresh, BorderLayout.EAST);
+        header.add(status, BorderLayout.SOUTH);
+        page.add(header, BorderLayout.NORTH);
+        var metrics = new JPanel(new GridLayout(0, 2, 12, 12));
         metrics.setOpaque(false);
         String[] labels = {"Total rooms", "Ready to assign", "Occupied rooms", "Vacant rooms to clean", "Physical occupancy"};
         for (int index = 0; index < labels.length; index++) {
-            JPanel card = new JPanel(new BorderLayout(0, 6));
-            card.setBackground(Color.WHITE);
-            card.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
-            JLabel label = new JLabel(labels[index]);
-            label.setForeground(SECONDARY);
-            JLabel value = new JLabel("—");
-            value.setForeground(INK);
-            value.setFont(value.getFont().deriveFont(Font.BOLD, 24f));
+            var card = Ui.surface(new BorderLayout(0, 6));
+            var label = Ui.muted(labels[index]);
+            var value = Ui.heading("—");
             label.setLabelFor(value);
             values[index] = value;
             card.add(label, BorderLayout.NORTH);
             card.add(value, BorderLayout.CENTER);
+            if (index == labels.length - 1) {
+                occupancy.setVisible(false);
+                occupancy.getAccessibleContext().setAccessibleName("Physical room occupancy percentage");
+                card.add(occupancy, BorderLayout.SOUTH);
+            }
             metrics.add(card);
         }
-        JScrollPane scroll = new JScrollPane(metrics);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getViewport().setBackground(CANVAS);
-        page.add(scroll, BorderLayout.CENTER);
-
-        JPanel footer = new JPanel(new BorderLayout(0, 8));
-        footer.setOpaque(false);
-        status.setForeground(SECONDARY);
-        footer.add(status, BorderLayout.NORTH);
-        JPanel actions = new JPanel(new GridLayout(1, 0, 8, 0));
-        actions.setOpaque(false);
-        JButton reception = new JButton("Reception");
-        JButton admin = new JButton("Administration");
-        JButton about = new JButton("About");
-        about.addActionListener(event -> Branding.showAbout(this));
-        JButton signOut = new JButton("Sign out");
-        reception.addActionListener(event -> navigate(Reception::new));
-        admin.addActionListener(event -> navigate(Login2::new));
-        signOut.addActionListener(event -> {
-            Session.signOut();
-            for (java.awt.Window window : java.awt.Window.getWindows()) window.dispose();
-            new Login();
-        });
-        refresh.addActionListener(event -> load());
-        actions.add(reception);
-        actions.add(admin);
-        actions.add(refresh);
-        actions.add(about);
-        actions.add(signOut);
-        footer.add(actions, BorderLayout.CENTER);
-        page.add(footer, BorderLayout.SOUTH);
-        add(page);
-        setMinimumSize(new Dimension(580, 410));
-        setSize(760, 520);
-        setLocationRelativeTo(null);
-        setVisible(true);
-        load();
-    }
-
-    private void navigate(Runnable open) {
-        if (!Session.hasRole(Accounts.Role.RECEPTION)) {
-            status.setText("Sign out and sign in as reception to continue.");
-            return;
+        var quickActions = Ui.surface(new BorderLayout(0, 8));
+        quickActions.add(new JLabel("Quick actions"), BorderLayout.NORTH);
+        var links = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+        links.setOpaque(false);
+        for (var destination : new Destination[]{reservations, checkIn, checkout, rooms}) {
+            var button = new JButton(destination.label());
+            button.setEnabled(Session.hasRole(Accounts.Role.RECEPTION));
+            button.addActionListener(event -> open(destination));
+            links.add(button);
         }
-        open.run();
-        dispose();
+        quickActions.add(links, BorderLayout.CENTER);
+        var body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        body.add(metrics, BorderLayout.NORTH);
+        body.add(quickActions, BorderLayout.CENTER);
+        page.add(body, BorderLayout.CENTER);
+        refresh.addActionListener(event -> load());
+        getRootPane().registerKeyboardAction(event -> refresh.doClick(),
+                KeyStroke.getKeyStroke("control R"), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        showWorkspace(page);
+        load();
     }
 
     private void load() {
         refresh.setEnabled(false);
         for (JLabel value : values) value.setText("—");
+        occupancy.setVisible(false);
         status.setText("Loading room overview…");
         new SwingWorker<DashboardMetrics, Void>() {
             @Override protected DashboardMetrics doInBackground() throws Exception {
@@ -111,8 +95,12 @@ public class Dashboard extends JFrame {
                     values[1].setText(Integer.toString(metrics.available()));
                     values[2].setText(Integer.toString(metrics.occupied()));
                     values[3].setText(Integer.toString(metrics.dirtyVacant()));
-                    var occupancy = metrics.occupancyPercent();
-                    values[4].setText(occupancy.isPresent() ? occupancy.getAsInt() + "%" : "—");
+                    var percent = metrics.occupancyPercent();
+                    if (percent.isPresent()) {
+                        occupancy.setValue(percent.getAsInt());
+                        occupancy.setVisible(true);
+                        values[4].setText(percent.getAsInt() + "%");
+                    }
                     status.setText(metrics.total() == 0 ? "No rooms are configured." : "Current room status");
                 } catch (InterruptedException failure) {
                     Thread.currentThread().interrupt();
@@ -126,7 +114,5 @@ public class Dashboard extends JFrame {
         }.execute();
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(Login::new);
-    }
+    public static void main(String[] args) { Splash.main(args); }
 }

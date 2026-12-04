@@ -16,7 +16,9 @@ A Java Swing front desk for a single hotel. Manage room availability, dated rese
 
 ![Tour of the sign-in, dashboard and checkout windows in the offline smoke test](docs/assets/offline-tour.gif)
 
-The tour uses actual Swing captures from the offline smoke test. [View static screenshots](docs/engineering/SCREENSHOTS.md)
+The tour uses actual Swing captures from the offline smoke test. See [light and dark previews and before-and-after captures](docs/engineering/SCREENSHOTS.md).
+
+The front desk and administration share a workspace with role-specific navigation, a collapsible sidebar, and live theme switching. Reservations support date and status filters. Rooms have table and grid views. [UI modernization and verification](docs/engineering/UI_UX_MODERNIZATION_REPORT.md)
 
 | Area | Current capability |
 |---|---|
@@ -29,7 +31,7 @@ Reception handles day-to-day room and stay operations. Administration handles re
 
 ## Technology
 
-Java 21 and Swing provide the desktop application. JDBC and MySQL 8.4 handle persistence. Maven builds the managed JAR, PowerShell packages Windows distributions, and GitHub Actions checks Windows startup, MySQL workflows and secrets.
+Java 21, Swing and FlatLaf provide the desktop application. JDBC and MySQL 8.4 handle persistence. Maven builds the managed JAR, PowerShell packages Windows distributions, and GitHub Actions checks Windows startup, MySQL workflows and secrets.
 
 ```mermaid
 flowchart LR

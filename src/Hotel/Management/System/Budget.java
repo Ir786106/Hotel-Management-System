@@ -1,7 +1,6 @@
 package Hotel.Management.System;
 
 import javax.swing.*;
-import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.sql.PreparedStatement;
@@ -14,45 +13,14 @@ public class Budget extends JFrame implements ActionListener {
     private RoundedButton addButton;
 
     public Budget() {
-        setTitle("Department Budget Manager");
-        setLayout(null);
-        setSize(500, 300);
-        setLocation(600, 300);
-        getContentPane().setBackground(new Color(180, 200, 100)); // Set background color
-
-        JLabel heading = new JLabel("Add / Update Department Budget");
-        heading.setFont(new Font("Tahoma", Font.BOLD, 20));
-        heading.setBounds(70, 20, 350, 30);
-        heading.setForeground(Color.BLACK);
-        add(heading);
-
-        JLabel deptLabel = new JLabel("Department:");
-        deptLabel.setBounds(50, 80, 100, 25);
-        deptLabel.setForeground(Color.BLACK);
-        add(deptLabel);
-
+        var fields = new Ui.Fields();
         String[] departments = {"Security", "Food", "Housekeeping", "Cleaning", "Electricity", "Maintenance", "Other"};
-        departmentComboBox = new JComboBox<>(departments);
-        departmentComboBox.setBounds(150, 80, 250, 25);
-        add(departmentComboBox);
-
-        JLabel budgetLabel = new JLabel("Budget:");
-        budgetLabel.setBounds(50, 130, 100, 25);
-        budgetLabel.setForeground(Color.BLACK);
-        add(budgetLabel);
-
-        budgetField = new RoundedTextField(10);
-        budgetField.setBounds(150, 130, 250, 25);
-        budgetField.setBackground(new Color(207, 201, 148)); // Set text field color
-        add(budgetField);
-
-        addButton = new RoundedButton("Add / Update Budget");
-        addButton.setBounds(150, 180, 250, 30);
-        addButton.setBackground(new Color(184, 134, 11)); // Set button color
+        fields.addRow("Department", departmentComboBox = new JComboBox<>(departments));
+        fields.addRow("Budget amount", budgetField = new RoundedTextField(22));
+        addButton = new RoundedButton("Save budget");
         addButton.addActionListener(this);
-        add(addButton);
-
-        setVisible(true);
+        fields.actions(addButton);
+        Ui.form(this, "Department budgets", "Set or update a department’s budget.", fields, 580, 360, true);
     }
 
     @Override
@@ -65,15 +33,22 @@ public class Budget extends JFrame implements ActionListener {
             return;
         }
 
+        java.math.BigDecimal amount;
         try {
-            DepartmentBudget.save(department, StayOperations.amount(budgetText));
-            JOptionPane.showMessageDialog(this, "Budget saved for " + department + ".");
-            budgetField.setText("");
+            amount = StayOperations.amount(budgetText);
         } catch (IllegalArgumentException | ArithmeticException invalid) {
             JOptionPane.showMessageDialog(this, "Enter a valid nonnegative amount with up to two decimal places.");
-        } catch (java.sql.SQLException failure) {
-            JOptionPane.showMessageDialog(this, "Budget unavailable. Check permissions and the database connection.");
+            return;
         }
+        addButton.setEnabled(false);
+        Ui.work(this, () -> {
+            DepartmentBudget.save(department, amount);
+            return department;
+        }, saved -> {
+            JOptionPane.showMessageDialog(this, "Budget saved for " + saved + ".");
+            if (budgetField.getText().equals(budgetText)) budgetField.setText("");
+        }, () -> JOptionPane.showMessageDialog(this, "Budget unavailable. Check permissions and the database connection."),
+                () -> addButton.setEnabled(true));
     }
 
     public static void main(String[] args) {

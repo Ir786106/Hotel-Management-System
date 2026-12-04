@@ -3,7 +3,6 @@ package Hotel.Management.System;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.awt.Dimension;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -13,12 +12,15 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 final class Reservations extends JFrame {
-    private final JTable table = new JTable();
-    private final JLabel status = new JLabel(" ");
+    private final JTable table = Ui.table();
+    private final JLabel status = Ui.muted(" ");
     private final JButton refresh = new JButton("Refresh");
     private final JButton create = new JButton("New reservation");
     private final JButton checkIn = new JButton("Check in");
     private final JButton cancel = new JButton("Cancel reservation");
+    private final JComboBox<String> state = new JComboBox<>(new String[]{"All statuses", "CONFIRMED", "CHECKED_IN", "CANCELED"});
+    private final JComboBox<String> dates = new JComboBox<>(new String[]{"All dates", "Arriving today", "Departing today", "Upcoming"});
+    private final JTextField search = new JTextField(14);
     private List<RoomReservations.Booking> bookings = List.of();
     private boolean busy;
 
@@ -34,17 +36,41 @@ final class Reservations extends JFrame {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(event -> updateActions());
         table.getAccessibleContext().setAccessibleName("Reservations");
-        add(actions, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(status, BorderLayout.SOUTH);
-        setMinimumSize(new Dimension(600, 350));
-        setSize(850, 460);
-        setLocationRelativeTo(null);
-        setVisible(true);
+        state.getAccessibleContext().setAccessibleName("Filter by reservation status");
+        state.addActionListener(event -> filter());
+        dates.getAccessibleContext().setAccessibleName("Filter by reservation date");
+        dates.addActionListener(event -> filter());
+        var filters = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
+        var queryLabel = new JLabel("Guest, room, or reference");
+        queryLabel.setLabelFor(search);
+        filters.add(queryLabel);
+        filters.add(search);
+        filters.add(state);
+        filters.add(dates);
+        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent event) { filter(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent event) { filter(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent event) { filter(); }
+        });
+        Ui.primary(create);
+        var tools = new JPanel(new BorderLayout());
+        tools.add(actions, BorderLayout.NORTH);
+        tools.add(filters, BorderLayout.SOUTH);
+        var body = new JPanel(new BorderLayout(0, 8));
+        body.add(tools, BorderLayout.NORTH);
+        body.add(Ui.scroll(table), BorderLayout.CENTER);
+        body.add(status, BorderLayout.SOUTH);
+        Ui.form(this, "Reservations", "Review dated bookings, check in guests, or cancel a confirmed reservation.", body, 980, 560, false);
+        getRootPane().registerKeyboardAction(event -> search.requestFocusInWindow(),
+                KeyStroke.getKeyStroke("control F"), JComponent.WHEN_IN_FOCUSED_WINDOW);
         load();
     }
 
     private void load() {
+        load("");
+    }
+
+    private void load(String notice) {
         run(RoomReservations::list, rows -> {
             bookings = rows;
             var model = new DefaultTableModel(new String[]{"Reference", "Room", "Guest", "Arrival", "Departure", "Status"}, 0) {
@@ -52,7 +78,10 @@ final class Reservations extends JFrame {
             };
             for (var row : rows) model.addRow(new Object[]{row.reference(), row.room(), row.guest(), row.arrival(), row.departure(), row.status()});
             table.setModel(model);
-            status.setText(rows.isEmpty() ? "No reservations found." : "Showing up to 500 reservations.");
+            filter();
+            status.setText(notice.isEmpty()
+                    ? (rows.isEmpty() ? "No reservations found." : "Showing up to 500 reservations.")
+                    : notice);
         });
     }
 
@@ -60,15 +89,15 @@ final class Reservations extends JFrame {
         var today = LocalDate.now();
         var room = new JTextField(20);
         var guest = new JTextField(20);
-        var arrival = new JTextField(today.toString(), 20);
-        var departure = new JTextField(today.plusDays(1).toString(), 20);
+        var arrival = dateControl(today);
+        var departure = dateControl(today.plusDays(1));
         JPanel form = form("Room number", room, "Guest name", guest, "Arrival (YYYY-MM-DD)", arrival,
                 "Departure (YYYY-MM-DD)", departure);
         if (JOptionPane.showConfirmDialog(this, form, "New reservation", JOptionPane.OK_CANCEL_OPTION)
                 != JOptionPane.OK_OPTION) return;
         try {
-            LocalDate from = LocalDate.parse(arrival.getText().strip());
-            LocalDate until = LocalDate.parse(departure.getText().strip());
+            LocalDate from = dateValue(arrival);
+            LocalDate until = dateValue(departure);
             if (!until.isAfter(from) || from.isBefore(today) || room.getText().isBlank() || guest.getText().isBlank()
                     || room.getText().strip().length() > 20 || guest.getText().strip().length() > 30) {
                 status.setText("Enter a valid room, guest and date range.");
@@ -76,11 +105,9 @@ final class Reservations extends JFrame {
             }
             String roomNumber = room.getText();
             String guestName = guest.getText();
-            run(() -> RoomReservations.reserve(roomNumber, guestName, from, until), reference -> {
-                JOptionPane.showMessageDialog(this, "Reservation confirmed: " + reference);
-                SwingUtilities.invokeLater(this::load);
-            });
-        } catch (java.time.format.DateTimeParseException invalid) {
+            run(() -> RoomReservations.reserve(roomNumber, guestName, from, until),
+                    reference -> SwingUtilities.invokeLater(() -> load("Reservation confirmed: " + reference)));
+        } catch (java.text.ParseException invalid) {
             status.setText("Use valid ISO dates (YYYY-MM-DD).");
         }
     }
@@ -109,7 +136,7 @@ final class Reservations extends JFrame {
             run(() -> {
                 RoomReservations.checkIn(booking.reference(), kind, identity, presentation, nationality, amount);
                 return null;
-            }, result -> SwingUtilities.invokeLater(this::load));
+            }, result -> SwingUtilities.invokeLater(() -> load("Guest checked in.")));
         } catch (IllegalArgumentException | ArithmeticException invalid) {
             status.setText("Enter a nonnegative deposit with up to two decimal places.");
         }
@@ -122,12 +149,50 @@ final class Reservations extends JFrame {
         run(() -> {
             RoomReservations.cancel(booking.reference());
             return null;
-        }, result -> SwingUtilities.invokeLater(this::load));
+        }, result -> SwingUtilities.invokeLater(() -> load("Reservation canceled.")));
     }
 
     private RoomReservations.Booking selection() {
-        int row = table.getSelectedRow();
+        int selected = table.getSelectedRow();
+        int row = selected < 0 ? -1 : table.convertRowIndexToModel(selected);
         return row >= 0 && row < bookings.size() ? bookings.get(row) : null;
+    }
+
+    private void filter() {
+        if (table.getColumnCount() < 6) return;
+        @SuppressWarnings("unchecked")
+        var sorter = (javax.swing.table.TableRowSorter<DefaultTableModel>) table.getRowSorter();
+        var term = RowFilter.<DefaultTableModel, Integer>regexFilter(
+                "(?i)" + java.util.regex.Pattern.quote(search.getText().strip()), 0, 1, 2);
+        LocalDate today = LocalDate.now();
+        sorter.setRowFilter(new RowFilter<>() {
+            @Override public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> row) {
+                var booking = bookings.get(row.getIdentifier());
+                boolean matchesDate = switch (dates.getSelectedIndex()) {
+                    case 1 -> booking.arrival().equals(today);
+                    case 2 -> booking.departure().equals(today);
+                    case 3 -> booking.arrival().isAfter(today);
+                    default -> true;
+                };
+                return term.include(row) && matchesDate
+                        && (state.getSelectedIndex() == 0 || booking.status().equals(state.getSelectedItem()));
+            }
+        });
+    }
+
+    private static JSpinner dateControl(LocalDate date) {
+        var zone = java.time.ZoneId.systemDefault();
+        var value = java.util.Date.from(date.atStartOfDay(zone).toInstant());
+        var dateField = new JSpinner(new SpinnerDateModel(value, null, null, java.util.Calendar.DAY_OF_MONTH));
+        var editor = new JSpinner.DateEditor(dateField, "yyyy-MM-dd");
+        editor.getFormat().setLenient(false);
+        dateField.setEditor(editor);
+        return dateField;
+    }
+
+    private static LocalDate dateValue(JSpinner date) throws java.text.ParseException {
+        date.commitEdit();
+        return ((java.util.Date) date.getValue()).toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
     }
 
     private void updateActions() {

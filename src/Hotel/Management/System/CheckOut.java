@@ -14,35 +14,26 @@ public class CheckOut extends JFrame {
     private final JButton check = new JButton("Load balance");
     private final JButton payment = new JButton("Record payment");
     private final JButton confirm = new JButton("Confirm checkout");
-    private final JLabel status = new JLabel(" ");
+    private final JLabel status = Ui.muted(" ");
     private final JLabel details = new JLabel(" ");
     private StayOperations.Balance loaded;
 
     public CheckOut() {
         super("Check Out");
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        JPanel body = new JPanel(new GridLayout(0, 1, 8, 8));
-        body.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        JLabel label = new JLabel("Active customer");
-        label.setLabelFor(customers);
-        body.add(label);
-        body.add(customers);
-        body.add(refresh);
-        body.add(check);
-        body.add(details);
-        body.add(payment);
-        body.add(confirm);
-        body.add(status);
-        add(body, BorderLayout.CENTER);
+        var body = new Ui.Fields();
+        Ui.primary(confirm);
+        body.addRow("Active stay", customers);
+        body.addRow("Settlement", details);
+        body.addRow("Status", status);
+        body.actions(refresh, check, payment, confirm);
         customers.addActionListener(event -> clearBalance());
         refresh.addActionListener(event -> loadCustomers());
         check.addActionListener(event -> loadBalance());
         payment.addActionListener(event -> recordPayment());
         confirm.addActionListener(event -> confirmCheckout());
-        setSize(660, 410);
-        setLocationRelativeTo(null);
         clearBalance();
-        setVisible(true);
+        Ui.form(this, "Check-out", "Review the balance and record any outstanding payment before closing a stay.", body, 850, 460, true);
         loadCustomers();
     }
 

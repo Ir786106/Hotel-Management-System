@@ -12,183 +12,101 @@ public class NewCustomer extends JFrame implements ActionListener {
     RoundedButton add, back;
     JComboBox<String> comboBox;
     JRadioButton radioButton1, radioButton2;
-    Choice choice1;
+    JComboBox<String> choice1;
 
     public NewCustomer() {
-        setTitle("New Customer Form");
-        setLayout(null);
-        setSize(900, 600);
-        setLocation(350, 80);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        // Background
-        ImageIcon bgIcon = new ImageIcon(ClassLoader.getSystemResource("icon/back.gif"));
-        Image bgImage = bgIcon.getImage().getScaledInstance(900, 600, Image.SCALE_DEFAULT);
-        JLabel background = new JLabel(new ImageIcon(bgImage));
-        background.setBounds(0, 0, 900, 600);
-        setContentPane(background);
-        background.setLayout(null);
-
-        // Panel
-        JPanel panel = new JPanel();
-        panel.setBounds(20, 20, 860, 540);
-        panel.setBackground(new Color(180, 205, 100));
-        panel.setLayout(null);
-        background.add(panel);
-
-        JLabel name = new JLabel("NEW CUSTOMER FORM");
-        name.setBounds(118, 11, 260, 30);
-        name.setFont(new Font("Tahoma", Font.BOLD, 20));
-        panel.add(name);
-
-        JLabel labelid = new JLabel("ID:");
-        labelid.setBounds(35, 60, 190, 20);
-        labelid.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelid);
-
-        comboBox = new JComboBox<>(new String[]{"Passport", "ID_Card", "Driving Licence"});
-        comboBox.setBounds(271, 52, 190, 45);
-        comboBox.setBackground(new Color(218, 236, 141));
-        comboBox.setBorder(new RoundedBorder(10));
-        panel.add(comboBox);
-
-        JLabel labelnumber = new JLabel("Phone No:");
-        labelnumber.setBounds(35, 100, 190, 20);
-        labelnumber.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelnumber);
-
-        textFieldnumber = new RoundedTextField(10);
-        textFieldnumber.setBounds(271, 100, 190, 25);
-        textFieldnumber.setBackground(new Color(218, 236, 141));
-        panel.add(textFieldnumber);
-
-        JLabel labelname = new JLabel("Name:");
-        labelname.setBounds(35, 140, 190, 20);
-        labelname.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelname);
-
-        textFieldname = new RoundedTextField(10);
-        textFieldname.setBounds(271, 140, 190, 25);
-        textFieldname.setBackground(new Color(218, 236, 141));
-        panel.add(textFieldname);
-
-        JLabel labelgender = new JLabel("Gender:");
-        labelgender.setBounds(35, 180, 190, 20);
-        labelgender.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelgender);
-
+        var fields = new Ui.Fields();
+        fields.addRow("Document type", comboBox = new JComboBox<>(new String[]{"Passport", "ID_Card", "Driving Licence"}));
+        fields.addRow("Document number", textFieldnumber = new RoundedTextField(22));
+        fields.addRow("Guest name", textFieldname = new RoundedTextField(22));
         radioButton1 = new JRadioButton("Male");
-        radioButton1.setBounds(271, 180, 95, 20);
-        radioButton1.setBackground(new Color(218, 236, 141));
         radioButton2 = new JRadioButton("Female");
-        radioButton2.setBounds(370, 180, 95, 20);
-        radioButton2.setBackground(new Color(218, 236, 141));
-        panel.add(radioButton1);
-        panel.add(radioButton2);
-
-        ButtonGroup bg = new ButtonGroup();
-        bg.add(radioButton1);
-        bg.add(radioButton2);
-
-        JLabel labelcountry = new JLabel("Issuing country:");
-        labelcountry.setBounds(35, 220, 190, 20);
-        labelcountry.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelcountry);
-
-        textFieldcountry = new RoundedTextField(10);
-        textFieldcountry.setBounds(271, 220, 190, 25);
-        textFieldcountry.setBackground(new Color(218, 236, 141));
-        panel.add(textFieldcountry);
-
-        JLabel labelroom = new JLabel("Allocated Room No:");
-        labelroom.setBounds(35, 260, 190, 20);
-        labelroom.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelroom);
-
-        choice1 = new Choice();
-        try {
-            var choices = RoomSearch.find(null, true);
-            for (int index = 0; index < choices.getRowCount(); index++) {
-                choice1.add((String) choices.getValueAt(index, 0));
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+        var gender = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 0));
+        var group = new ButtonGroup();
+        for (var option : new JRadioButton[]{radioButton1, radioButton2}) {
+            group.add(option);
+            gender.add(option);
         }
-        choice1.setBounds(271, 260, 190, 25);
-        choice1.setBackground(new Color(218, 236, 141));
-        panel.add(choice1);
-
-        JLabel labelCIS = new JLabel("Checked In:");
-        labelCIS.setBounds(35, 300, 190, 20);
-        labelCIS.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelCIS);
-
-        dateField = new RoundedTextField(10);
-        dateField.setBounds(271, 300, 190, 25);
-        dateField.setBackground(new Color(218, 236, 141));
+        fields.addRow("Gender", gender);
+        fields.addRow("Issuing country", textFieldcountry = new RoundedTextField(22));
+        fields.addRow("Eligible room", choice1 = new JComboBox<>());
+        dateField = new RoundedTextField(22);
         dateField.setText(new Date().toString());
         dateField.setEditable(false);
-        panel.add(dateField);
-
-        JLabel labelDeposite = new JLabel("Deposit:");
-        labelDeposite.setBounds(35, 340, 190, 20);
-        labelDeposite.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(labelDeposite);
-
-        textdeposite = new RoundedTextField(10);
-        textdeposite.setBounds(271, 340, 190, 25);
-        textdeposite.setBackground(new Color(218, 236, 141));
-        panel.add(textdeposite);
-
-        add = new RoundedButton("Add");
-        add.setBounds(271, 380, 90, 30);
+        fields.addRow("Check-in time", dateField);
+        fields.addRow("Deposit", textdeposite = new RoundedTextField(22));
+        add = new RoundedButton("Confirm check-in");
+        Ui.primary(add);
+        back = new RoundedButton("Close");
         add.addActionListener(this);
-        panel.add(add);
-
-        back = new RoundedButton("Back");
-        back.setBounds(365, 380, 90, 30);
-        back.setBackground(new Color(184, 134, 11));
         back.addActionListener(this);
-        panel.add(back);
+        var reload = new JButton("Reload rooms");
+        reload.addActionListener(event -> loadRooms(reload));
+        fields.addRow("Status", status);
+        fields.actions(add, reload, back);
+        Ui.form(this, "Walk-in check-in", "Record the guest and select a ready, unreserved room.", fields, 740, 660, true);
+        loadRooms(reload);
+    }
 
-        ImageIcon customerIcon = new ImageIcon(ClassLoader.getSystemResource("icon/customer.png"));
-        Image customerImg = customerIcon.getImage().getScaledInstance(200, 200, Image.SCALE_DEFAULT);
-        JLabel imgLabel = new JLabel(new ImageIcon(customerImg));
-        imgLabel.setBounds(600, 150, 200, 200);
-        panel.add(imgLabel);
+    private final JLabel status = Ui.muted(" ");
+    private boolean saving;
 
-        setVisible(true);
+    private void loadRooms(JButton reload) {
+        if (saving) return;
+        reload.setEnabled(false);
+        add.setEnabled(false);
+        choice1.removeAllItems();
+        status.setText("Loading eligible rooms…");
+        Ui.work(this, () -> RoomSearch.find(null, true), choices -> {
+            for (int index = 0; index < choices.getRowCount(); index++) {
+                choice1.addItem((String) choices.getValueAt(index, 0));
+            }
+            add.setEnabled(choice1.getItemCount() > 0);
+            status.setText(choice1.getItemCount() == 0 ? "No eligible rooms available." : "Select a room to continue.");
+        }, () -> status.setText("Rooms unavailable. Check the connection and retry."),
+                () -> reload.setEnabled(true));
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == add) {
+            if (saving) return;
             String gender = radioButton1.isSelected() ? "Male" : radioButton2.isSelected() ? "Female" : null;
             String idType = (String) comboBox.getSelectedItem();
             String phone = textFieldnumber.getText();
             String name = textFieldname.getText();
             String country = textFieldcountry.getText();
-            String room = choice1.getSelectedItem();
+            String room = (String) choice1.getSelectedItem();
             String deposit = textdeposite.getText();
 
             if (phone.isEmpty() || name.isEmpty() || gender == null || room == null || country.isEmpty() || deposit.isEmpty()) {
-                JOptionPane.showMessageDialog(null, "Please fill all fields.");
+                status.setText("Complete the guest, room, and deposit fields.");
                 return;
             }
 
+            java.math.BigDecimal amount;
             try {
-                StayOperations.registerWalkIn(idType, phone.strip(), name.strip(), gender, country.strip(), room, StayOperations.amount(deposit));
-
-                JOptionPane.showMessageDialog(null, "New customer added successfully.");
-                clearForm();
+                amount = StayOperations.amount(deposit);
             } catch (IllegalArgumentException | ArithmeticException invalid) {
-                JOptionPane.showMessageDialog(this, "Enter a valid nonnegative deposit with up to two decimal places.");
-            } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(null, "Check-in could not be saved. Reload rooms and check the database connection.");
-
+                status.setText("Enter a nonnegative deposit with up to two decimal places.");
+                return;
             }
+            saving = true;
+            add.setEnabled(false);
+            status.setText("Saving check-in…");
+            Ui.work(this, () -> {
+                StayOperations.registerWalkIn(idType, phone.strip(), name.strip(), gender, country.strip(), room, amount);
+                return room;
+            }, savedRoom -> {
+                clearForm();
+                choice1.removeItem(savedRoom);
+                status.setText("Check-in complete for room " + savedRoom + ".");
+            }, () -> status.setText("Check-in failed. Reload rooms and check the connection."), () -> {
+                saving = false;
+                add.setEnabled(choice1.getItemCount() > 0);
+            });
         } else if (e.getSource() == back) {
-            setVisible(false);
+            dispose();
         }
     }
 
@@ -200,8 +118,6 @@ public class NewCustomer extends JFrame implements ActionListener {
         radioButton1.setSelected(false);
         radioButton2.setSelected(false);
         comboBox.setSelectedIndex(0);
-        String previousRoom = choice1.getSelectedItem();
-        if (previousRoom != null) choice1.remove(previousRoom);
         dateField.setText("" + new Date());
     }
 

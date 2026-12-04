@@ -122,11 +122,87 @@ public final class ModernizationSmoke {
             SwingUtilities.invokeAndWait(() -> snapshot(totals.get(), args[0], "Folio-reconciliation-offline"));
             Session.signOut();
             System.out.println("PASS refund and folio reconciliation windows handle offline startup");
+            SwingUtilities.invokeAndWait(() -> desktopWorkspace(args[0]));
+            System.out.println("PASS workspace navigation, theme switching, responsive window sizes, and module launch");
         } finally {
             SwingUtilities.invokeAndWait(() -> {
                 for (Window window : Window.getWindows()) window.dispose();
             });
         }
+    }
+
+    private static void desktopWorkspace(String output) {
+        var reception = java.util.List.<java.util.function.Supplier<? extends JFrame>>of(
+                Reservations::new, NewCustomer::new, CheckOut::new, Room::new, SearchRoom::new,
+                CustomerInfo::new, UpdateCheck::new, Employee::new, ManagerInfo::new,
+                Department::new, PickUp::new, PendingAmount::new, TotalIncome::new);
+        var administration = java.util.List.<java.util.function.Supplier<? extends JFrame>>of(
+                AddEmployee::new, AddRoom::new, AddDriver::new, Budget::new, RefundWindow::new);
+        Session.signIn("offline-fixture", Accounts.Role.RECEPTION);
+        Dashboard desk = new Dashboard();
+        var toggle = namedButton(desk, "Toggle sidebar");
+        require(toggle != null, "accessible sidebar control");
+        boolean startingSidebar = AppTheme.collapsed();
+        toggle.doClick(0);
+        require(AppTheme.collapsed() != startingSidebar, "sidebar changes state");
+        toggle.doClick(0);
+        require(AppTheme.collapsed() == startingSidebar, "sidebar restores state");
+        require(namedButton(desk, "Folio refunds") == null, "admin refunds hidden in front desk");
+        var action = namedButton(desk, "Reservations");
+        require(action != null, "reservation navigation exists");
+        action.doClick(0);
+        require(java.util.Arrays.stream(Window.getWindows()).anyMatch(window ->
+                window instanceof Reservations && window.isShowing()), "navigation opens reservation window");
+        namedButton(desk, "Overview").doClick(0);
+        require(java.util.Arrays.stream(Window.getWindows()).noneMatch(window ->
+                window instanceof Reservations && window.isShowing()), "overview closes module window");
+        for (var size : new int[][]{{1024, 768}, {1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}, {2560, 1440}}) {
+            desk.setSize(size[0], size[1]);
+            desk.validate();
+            require(desk.getContentPane().getWidth() > 700 && toggle.getWidth() > 0, "workspace layout at " + size[0]);
+        }
+        desk.setSize(1100, 700);
+        boolean startingTheme = AppTheme.dark();
+        var theme = findButton(desk, startingTheme ? "Light mode" : "Dark mode");
+        require(theme != null, "theme control");
+        if (startingTheme) theme.doClick(0);
+        desk.validate();
+        snapshot(desk, output, "Desktop-light");
+        theme.doClick(0);
+        require(AppTheme.dark(), "dark theme active");
+        desk.validate();
+        snapshot(desk, output, "Desktop-dark");
+        for (var open : reception) {
+            JFrame module = open.get();
+            require(module.isShowing(), "visible reception module " + module.getTitle());
+            snapshot(module, output, "Module-" + module.getClass().getSimpleName());
+            module.dispose();
+        }
+        if (!startingTheme) theme.doClick(0);
+        desk.dispose();
+        Session.signIn("offline-fixture", Accounts.Role.ADMIN);
+        Admin admin = new Admin();
+        require(namedButton(admin, "Reservations") == null, "reception links hidden for administrator");
+        snapshot(admin, output, "Administration");
+        for (var open : administration) {
+            JFrame module = open.get();
+            require(module.isShowing(), "visible admin module " + module.getTitle());
+            snapshot(module, output, "Module-" + module.getClass().getSimpleName());
+            module.dispose();
+        }
+        admin.dispose();
+        Session.signOut();
+    }
+
+    private static JButton namedButton(Container root, String name) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JButton button && name.equals(button.getAccessibleContext().getAccessibleName())) return button;
+            if (child instanceof Container container) {
+                JButton nested = namedButton(container, name);
+                if (nested != null) return nested;
+            }
+        }
+        return null;
     }
 
     private static void await(BooleanSupplier predicate) throws Exception {
@@ -151,7 +227,7 @@ public final class ModernizationSmoke {
 
     private static boolean labelContains(Container root, String value) {
         for (Component child : root.getComponents()) {
-            if (child instanceof JLabel label && label.getText().contains(value)) return true;
+            if (child instanceof JLabel label && label.getText() != null && label.getText().contains(value)) return true;
             if (child instanceof Container container && labelContains(container, value)) return true;
         }
         return false;

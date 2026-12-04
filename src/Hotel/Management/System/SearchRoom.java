@@ -1,7 +1,9 @@
 package Hotel.Management.System;
 
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.concurrent.ExecutionException;
@@ -11,10 +13,12 @@ import javax.swing.table.DefaultTableModel;
 public class SearchRoom extends JFrame {
     private final JCheckBox available = new JCheckBox("Only available");
     private final JComboBox<String> bedType = new JComboBox<>(new String[]{"All bed types", "Single Bed", "Double Bed"});
-    private final JTable table = new JTable();
+    private final JTable table = Ui.table();
+    private final JPanel cards = new JPanel(new GridLayout(0, 3, 8, 8));
+    private final JPanel views = new JPanel(new CardLayout());
     private final JButton search = new JButton("Search");
     private final JButton export = new JButton("Export CSV");
-    private final JLabel status = new JLabel(" ");
+    private final JLabel status = Ui.muted(" ");
     private SwingWorker<DefaultTableModel, Void> worker;
 
     SearchRoom() {
@@ -31,13 +35,29 @@ public class SearchRoom extends JFrame {
         filters.add(bedType);
         filters.add(available);
         filters.add(search);
+        Ui.primary(search);
+        var view = new JComboBox<>(new String[]{"Table view", "Room grid"});
+        view.getAccessibleContext().setAccessibleName("Room view");
+        view.addActionListener(event -> ((CardLayout) views.getLayout()).show(views,
+                view.getSelectedIndex() == 0 ? "table" : "grid"));
+        filters.add(view);
+        var body = new JPanel(new BorderLayout(0, 8));
+        var top = new JPanel(new BorderLayout());
+        top.add(filters, BorderLayout.NORTH);
         if (housekeeping) {
             JButton clean = new JButton("Mark selected room clean");
             clean.addActionListener(event -> markClean(clean));
-            filters.add(clean);
+            var housekeepingActions = new JPanel(new FlowLayout(FlowLayout.LEADING));
+            housekeepingActions.add(clean);
+            top.add(housekeepingActions, BorderLayout.SOUTH);
         }
-        add(filters, BorderLayout.NORTH);
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        var grid = new JPanel(new BorderLayout());
+        grid.add(cards, BorderLayout.NORTH);
+        views.add(Ui.scroll(table), "table");
+        views.add(Ui.scroll(grid), "grid");
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        body.add(top, BorderLayout.NORTH);
+        body.add(views, BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout());
         JButton back = new JButton("Back");
         footer.add(status, BorderLayout.CENTER);
@@ -47,7 +67,7 @@ public class SearchRoom extends JFrame {
         export.setEnabled(false);
         export.addActionListener(event -> exportRooms());
         footer.add(footerActions, BorderLayout.LINE_END);
-        add(footer, BorderLayout.SOUTH);
+        body.add(footer, BorderLayout.SOUTH);
         search.addActionListener(event -> load());
         back.addActionListener(event -> dispose());
         addWindowListener(new WindowAdapter() {
@@ -56,10 +76,32 @@ public class SearchRoom extends JFrame {
             }
         });
         getRootPane().setDefaultButton(search);
-        setSize(720, 460);
-        setLocationRelativeTo(null);
-        setVisible(true);
+        String heading = housekeeping ? "Rooms and housekeeping" : "Search Room";
+        Ui.form(this, heading, "Review room occupancy and cleaning status before assigning a room.", body, 1000, 610, false);
         load();
+    }
+
+    private void renderRooms(DefaultTableModel model) {
+        table.setModel(model);
+        cards.removeAll();
+        for (int index = 0; index < model.getRowCount(); index++) {
+            int row = index;
+            var card = Ui.surface(new GridLayout(0, 1, 0, 4));
+            card.add(new JLabel("Room " + model.getValueAt(row, 0)));
+            card.add(Ui.muted(model.getValueAt(row, 4) + " · Rate " + model.getValueAt(row, 3)));
+            card.add(new JLabel("Occupancy: " + model.getValueAt(row, 1)));
+            card.add(new JLabel("Cleaning: " + model.getValueAt(row, 2)));
+            var select = new JButton("Select room " + model.getValueAt(row, 0));
+            select.addActionListener(event -> {
+                int visible = table.convertRowIndexToView(row);
+                table.setRowSelectionInterval(visible, visible);
+                status.setText("Room " + model.getValueAt(row, 0) + " selected.");
+            });
+            card.add(select);
+            cards.add(card);
+        }
+        cards.revalidate();
+        cards.repaint();
     }
 
     private void markClean(JButton button) {
@@ -139,6 +181,7 @@ public class SearchRoom extends JFrame {
         boolean onlyAvailable = available.isSelected();
         search.setEnabled(false);
         export.setEnabled(false);
+        renderRooms(RoomSearch.emptyModel());
         status.setText("Loading rooms…");
         worker = new SwingWorker<>() {
             @Override protected DefaultTableModel doInBackground() throws Exception {
@@ -148,14 +191,14 @@ public class SearchRoom extends JFrame {
                 if (isCancelled() || !isDisplayable()) return;
                 try {
                     DefaultTableModel model = get();
-                    table.setModel(model);
+                    renderRooms(model);
                     export.setEnabled(model.getRowCount() > 0);
                     status.setText(model.getRowCount() == 0 ? "No rooms match." : "Showing up to 500 matching rooms.");
                 } catch (InterruptedException failure) {
                     Thread.currentThread().interrupt();
                     status.setText("Search interrupted. Select Search to retry.");
                 } catch (ExecutionException failure) {
-                    table.setModel(RoomSearch.emptyModel());
+                    renderRooms(RoomSearch.emptyModel());
                     status.setText("Rooms are unavailable. Check the database connection and select Search.");
                 } finally {
                     search.setEnabled(true);

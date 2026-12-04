@@ -5,12 +5,13 @@ import java.util.concurrent.ExecutionException;
 import javax.swing.*;
 
 final class SignIn {
-    static void submit(JFrame owner, JButton button, JTextField username, JPasswordField field,
+    static void submit(JFrame owner, JButton button, JLabel status, JTextField username, JPasswordField field,
                        Accounts.Role requiredRole, java.util.function.Consumer<Accounts.Role> success) {
         String name = username.getText();
         char[] password = field.getPassword();
         field.setText("");
         button.setEnabled(false);
+        status.setText("Signing in…");
         new SwingWorker<Accounts.Role, Void>() {
             @Override protected Accounts.Role doInBackground() throws Exception {
                 try {
@@ -29,12 +30,13 @@ final class SignIn {
                         success.accept(role);
                         owner.dispose();
                     } else {
-                        JOptionPane.showMessageDialog(owner, "Invalid username or password.");
+                        status.setText("Invalid username or passphrase.");
+                        field.requestFocusInWindow();
                     }
                 } catch (InterruptedException failure) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException failure) {
-                    JOptionPane.showMessageDialog(owner, "Sign-in is unavailable. Check the database configuration and retry.");
+                    status.setText("Database unavailable. Check your connection and retry.");
                 } finally {
                     button.setEnabled(true);
                 }

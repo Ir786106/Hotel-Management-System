@@ -1,7 +1,6 @@
 package Hotel.Management.System;
 
 import javax.swing.*;
-import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.sql.*;
@@ -12,130 +11,32 @@ public class AddDriver extends JFrame implements ActionListener {
     private RoundedButton addBtn, backBtn, updateBtn;
 
     public AddDriver() {
-        // Frame settings
-        setUndecorated(true);
-        setSize(900, 600);
-        setLocationRelativeTo(null);
-
-        // Main panel
-        JPanel panel = new JPanel();
-        panel.setBounds(5, 5, 890, 590);
-        panel.setBackground(new Color(180, 200, 100));
-        panel.setLayout(null);
-        add(panel);
-
-        // Title
-        JLabel title = new JLabel("DRIVER MANAGEMENT", SwingConstants.CENTER);
-        title.setBounds(0, 20, 890, 30);
-        title.setFont(new Font("Tahoma", Font.BOLD, 24));
-        panel.add(title);
-
-        // Personal Details Section
-        addSectionLabel(panel, "PERSONAL DETAILS", 50, 60, 350);
-
-        // Name
-        addLabelAndField(panel, "Name:", 50, 100, nameText = new RoundedTextField(10));
-
-        // Age
-        addLabelAndField(panel, "Age:", 50, 140, ageText = new RoundedTextField(10));
-
-        // Gender
-        addLabelAndCombo(panel, "Gender:", 50, 180, genderCombo = new JComboBox<>(new String[]{"Male", "Female"}));
-
-        // Fare
-        addLabelAndField(panel, "Fare (₹):", 50, 220, fareText = new RoundedTextField(10));
-
-        // Vehicle Details Section
-        addSectionLabel(panel, "VEHICLE DETAILS", 490, 60, 350);
-
-        // Car Company
-        addLabelAndField(panel, "Company:", 490, 100, companyText = new RoundedTextField(10), 640);
-
-        // Car Name
-        addLabelAndField(panel, "Car Name:", 490, 140, carNameText = new RoundedTextField(10), 640);
-
-        // Number Plate
-        addLabelAndField(panel, "Number Plate:", 490, 180, plateText = new RoundedTextField(10), 640);
-
-        // Location
-        addLabelAndField(panel, "Location:", 490, 220, locationText = new RoundedTextField(10), 640);
-
-        // Availability
-        addLabelAndCombo(panel, "Availability:", 370, 260, availabilityCombo = new JComboBox<>(new String[]{"Available", "Not Available"}), 520);
-
-        // Buttons
-        addBtn = createButton("ADD", 300, 320, new Color(218, 236, 141));
-        updateBtn = createButton("UPDATE", 420, 320, new Color(184, 134, 11));
-        backBtn = createButton("BACK", 540, 320, new Color(184, 134, 11));
-
-        panel.add(addBtn);
-        panel.add(updateBtn);
-        panel.add(backBtn);
-
-        // Background
-        ImageIcon bgIcon = new ImageIcon(ClassLoader.getSystemResource("icon/back.gif"));
-        Image bgImage = bgIcon.getImage().getScaledInstance(1300, 700, Image.SCALE_DEFAULT);
-        JLabel bgLabel = new JLabel(new ImageIcon(bgImage));
-        bgLabel.setBounds(0, 0, 1300, 700);
-        panel.add(bgLabel);
-
-        setVisible(true);
-    }
-
-    // Helper methods for UI creation
-    private void addSectionLabel(JPanel panel, String text, int x, int y, int width) {
-        JLabel label = new JLabel(text, SwingConstants.CENTER);
-        label.setBounds(x, y, width, 25);
-        label.setFont(new Font("Tahoma", Font.BOLD, 16));
-        panel.add(label);
-    }
-
-    private void addLabelAndField(JPanel panel, String labelText, int x, int y, RoundedTextField field) {
-        addLabelAndField(panel, labelText, x, y, field, 200);
-    }
-
-    private void addLabelAndField(JPanel panel, String labelText, int x, int y, RoundedTextField field, int fieldX) {
-        JLabel label = new JLabel(labelText);
-        label.setBounds(x, y, 150, 22);
-        label.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(label);
-
-        field.setBounds(fieldX, y, 200, 25);
-        field.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        panel.add(field);
-    }
-
-    private void addLabelAndCombo(JPanel panel, String labelText, int x, int y, JComboBox<String> combo) {
-        addLabelAndCombo(panel, labelText, x, y, combo, 200);
-    }
-
-    private void addLabelAndCombo(JPanel panel, String labelText, int x, int y, JComboBox<String> combo, int comboX) {
-        JLabel label = new JLabel(labelText);
-        label.setBounds(x, y, 150, 22);
-        label.setFont(new Font("Tahoma", Font.BOLD, 14));
-        panel.add(label);
-
-        combo.setBounds(comboX, y, 200, 25);
-        panel.add(combo);
-    }
-
-    private RoundedButton createButton(String text, int x, int y, Color bg) {
-        RoundedButton btn = new RoundedButton(text);
-        btn.setBounds(x, y, 100, 35);
-        btn.setFont(new Font("Tahoma", Font.BOLD, 14));
-        btn.setBackground(bg);
-        btn.addActionListener(this);
-        return btn;
+        var fields = new Ui.Fields();
+        fields.addRow("Full name", nameText = new RoundedTextField(22));
+        fields.addRow("Age", ageText = new RoundedTextField(22));
+        fields.addRow("Gender", genderCombo = new JComboBox<>(new String[]{"Male", "Female"}));
+        fields.addRow("Company", companyText = new RoundedTextField(22));
+        fields.addRow("Car name", carNameText = new RoundedTextField(22));
+        fields.addRow("Number plate", plateText = new RoundedTextField(22));
+        fields.addRow("Location", locationText = new RoundedTextField(22));
+        fields.addRow("Fare", fareText = new RoundedTextField(22));
+        fields.addRow("Availability", availabilityCombo = new JComboBox<>(new String[]{"Available", "Not Available"}));
+        addBtn = new RoundedButton("Add driver");
+        updateBtn = new RoundedButton("Update by plate");
+        backBtn = new RoundedButton("Close");
+        for (var button : new RoundedButton[]{addBtn, updateBtn, backBtn}) button.addActionListener(this);
+        fields.actions(addBtn, updateBtn, backBtn);
+        Ui.form(this, "Manage drivers", "Add a driver or update the record matching the vehicle plate.", fields, 690, 670, true);
     }
 
     @Override
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == addBtn) {
-            addDriver();
+            saveDriver(false);
         } else if (e.getSource() == updateBtn) {
-            updateDriver();
+            saveDriver(true);
         } else if (e.getSource() == backBtn) {
-            setVisible(false);
+            dispose();
         }
     }
 
@@ -172,87 +73,50 @@ public class AddDriver extends JFrame implements ActionListener {
         return true;
     }
 
-    private void addDriver() {
+    private record Driver(String name, int age, String gender, String company, String car,
+                          String plate, String availability, String location, java.math.BigDecimal fare) {}
+
+    private void saveDriver(boolean editing) {
         if (!validateFields()) return;
-
-        String sql = "INSERT INTO driver (name, age, gender, company, carname, car_number_plate, available, location, fare) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-        try (Connection conn = openAdminConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-
-            pstmt.setString(1, nameText.getText().trim());
-            pstmt.setInt(2, Integer.parseInt(ageText.getText().trim()));
-            pstmt.setString(3, genderCombo.getSelectedItem().toString());
-            pstmt.setString(4, companyText.getText().trim());
-            pstmt.setString(5, carNameText.getText().trim());
-            pstmt.setString(6, plateText.getText().trim());
-            pstmt.setString(7, availabilityCombo.getSelectedItem().toString());
-            pstmt.setString(8, locationText.getText().trim());
-            pstmt.setBigDecimal(9, StayOperations.amount(fareText.getText()));
-
-            int rows = pstmt.executeUpdate();
-            if (rows > 0) {
-                try (ResultSet rs = pstmt.getGeneratedKeys()) {
-                    if (rs.next()) {
-                        int id = rs.getInt(1);
-                        JOptionPane.showMessageDialog(this,
-                                "Driver added successfully! ID: " + id,
-                                "Success",
-                                JOptionPane.INFORMATION_MESSAGE);
-                    }
-                }
-                clearFields();
-            }
-        } catch (SQLIntegrityConstraintViolationException e) {
-            JOptionPane.showMessageDialog(this, "Driver with this number plate already exists!", "Error", JOptionPane.ERROR_MESSAGE);
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Database error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            e.printStackTrace();
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            e.printStackTrace();
-        }
+        var driver = new Driver(nameText.getText().strip(), Integer.parseInt(ageText.getText().strip()),
+                (String) genderCombo.getSelectedItem(), companyText.getText().strip(), carNameText.getText().strip(),
+                plateText.getText().strip(), (String) availabilityCombo.getSelectedItem(),
+                locationText.getText().strip(), StayOperations.amount(fareText.getText()));
+        addBtn.setEnabled(false);
+        updateBtn.setEnabled(false);
+        Ui.work(this, () -> persist(driver, editing), message -> {
+            JOptionPane.showMessageDialog(this, message);
+            if (message.startsWith("Driver ")) clearFields();
+        }, () -> JOptionPane.showMessageDialog(this, "Driver could not be saved. Check the database connection and permissions."),
+                () -> {
+                    addBtn.setEnabled(true);
+                    updateBtn.setEnabled(true);
+                });
     }
 
-    private void updateDriver() {
-        if (!validateFields()) return;
-
-        String sql = "UPDATE driver SET name=?, age=?, gender=?, company=?, carname=?, available=?, location=?, fare=? " +
-                "WHERE car_number_plate=?";
-
-        try (Connection conn = openAdminConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, nameText.getText().trim());
-            pstmt.setInt(2, Integer.parseInt(ageText.getText().trim()));
-            pstmt.setString(3, genderCombo.getSelectedItem().toString());
-            pstmt.setString(4, companyText.getText().trim());
-            pstmt.setString(5, carNameText.getText().trim());
-            pstmt.setString(6, availabilityCombo.getSelectedItem().toString());
-            pstmt.setString(7, locationText.getText().trim());
-            pstmt.setBigDecimal(8, StayOperations.amount(fareText.getText()));
-            pstmt.setString(9, plateText.getText().trim());
-
-            int rows = pstmt.executeUpdate();
-            if (rows > 0) {
-                JOptionPane.showMessageDialog(this, "Driver updated successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
-                clearFields();
-            } else {
-                JOptionPane.showMessageDialog(this, "No driver found with this number plate", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Database error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            e.printStackTrace();
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            e.printStackTrace();
-        }
-    }
-
-    private Connection openAdminConnection() throws SQLException {
+    private String persist(Driver driver, boolean editing) throws SQLException {
         Session.require(Accounts.Role.ADMIN);
-        return Database.open();
+        String sql = editing
+                ? "UPDATE driver SET name=?, age=?, gender=?, company=?, carname=?, available=?, location=?, fare=? WHERE car_number_plate=?"
+                : "INSERT INTO driver (name, age, gender, company, carname, available, location, fare, car_number_plate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        try (var db = Database.open(); var statement = db.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, driver.name());
+            statement.setInt(2, driver.age());
+            statement.setString(3, driver.gender());
+            statement.setString(4, driver.company());
+            statement.setString(5, driver.car());
+            statement.setString(6, driver.availability());
+            statement.setString(7, driver.location());
+            statement.setBigDecimal(8, driver.fare());
+            statement.setString(9, driver.plate());
+            int count = statement.executeUpdate();
+            if (editing) return count == 0 ? "No driver matches this number plate." : "Driver updated.";
+            try (var keys = statement.getGeneratedKeys()) {
+                return keys.next() ? "Driver added. Reference " + keys.getLong(1) + "." : "Driver added.";
+            }
+        } catch (SQLIntegrityConstraintViolationException duplicate) {
+            return "A driver with this plate already exists.";
+        }
     }
 
     private void clearFields() {
@@ -267,14 +131,5 @@ public class AddDriver extends JFrame implements ActionListener {
         availabilityCombo.setSelectedIndex(0);
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            try {
-                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-                new AddDriver();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        });
-    }
+    public static void main(String[] args) { Splash.main(args); }
 }

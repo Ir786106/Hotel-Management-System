@@ -1,7 +1,5 @@
 package Hotel.Management.System;
 
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -15,26 +13,22 @@ final class RefundWindow extends JFrame {
     private final JTextField reason = new JTextField();
     private final JButton reload = new JButton("Reload receipts");
     private final JButton submit = new JButton("Record refund");
-    private final JLabel status = new JLabel(" ");
+    private final JLabel status = Ui.muted(" ");
 
     RefundWindow() {
         super("Record a refund of open folio credit");
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        JPanel fields = new JPanel(new GridLayout(0, 1, 5, 5));
-        fields.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        addField(fields, "Original receipt", receipts);
-        addField(fields, "External refund reference", reference);
-        addField(fields, "Refund amount", amount);
-        addField(fields, "Reason", reason);
-        fields.add(reload);
-        fields.add(submit);
-        fields.add(status);
-        add(fields, BorderLayout.CENTER);
+        var fields = new Ui.Fields();
+        Ui.primary(submit);
+        fields.addRow("Original receipt", receipts);
+        fields.addRow("External refund reference", reference);
+        fields.addRow("Refund amount", amount);
+        fields.addRow("Reason", reason);
+        fields.addRow("Status", status);
+        fields.actions(reload, submit);
         reload.addActionListener(event -> load());
         submit.addActionListener(event -> submit());
-        setSize(640, 425);
-        setLocationRelativeTo(null);
-        setVisible(true);
+        Ui.form(this, "Folio refunds", "Record an externally returned payment against the original receipt.", fields, 790, 475, true);
         load();
     }
 

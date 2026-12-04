@@ -16,6 +16,10 @@ final class Session {
         principal = null;
     }
 
+    static Principal current() {
+        return principal;
+    }
+
     static Principal require(Accounts.Role role) throws SQLException {
         Principal current = principal;
         if (current == null || current.role() != role) {

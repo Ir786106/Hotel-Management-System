@@ -7,21 +7,22 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 public class TotalIncome extends JFrame {
-    private final JTable table = new JTable();
-    private final JLabel status = new JLabel(" ");
+    private final JTable table = Ui.table();
+    private final JLabel status = Ui.muted(" ");
     private final JButton refresh = new JButton("Refresh");
 
     public TotalIncome() {
         super("Folio reconciliation");
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         table.getAccessibleContext().setAccessibleName("Folio totals grouped by currency");
-        add(new JScrollPane(table), BorderLayout.CENTER);
-        add(refresh, BorderLayout.NORTH);
-        add(status, BorderLayout.SOUTH);
+        var body = new JPanel(new BorderLayout(0, 8));
+        var actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING));
+        actions.add(refresh);
+        body.add(Ui.scroll(table), BorderLayout.CENTER);
+        body.add(actions, BorderLayout.NORTH);
+        body.add(status, BorderLayout.SOUTH);
         refresh.addActionListener(event -> load());
-        setSize(950, 420);
-        setLocationRelativeTo(null);
-        setVisible(true);
+        Ui.form(this, "Folio reconciliation", "Review posted totals by currency.", body, 1050, 500, false);
         load();
     }
 

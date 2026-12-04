@@ -35,7 +35,10 @@ final class LocalSetup {
             }
             return;
         }
-        runWizard(Path.of(args[0]));
+        SwingUtilities.invokeLater(() -> {
+            AppTheme.initialize();
+            runWizard(Path.of(args[0]));
+        });
     }
 
     private static void runWizard(Path root) {

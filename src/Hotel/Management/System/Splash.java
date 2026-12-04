@@ -7,6 +7,7 @@ public final class Splash {
     private Splash() {}
 
     public static void main(String[] args) {
+        AppTheme.initialize();
         if (args.length != 1 || !"--startup-check".equals(args[0])) {
             SwingUtilities.invokeLater(Login::new);
             return;
