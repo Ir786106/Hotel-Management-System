@@ -60,3 +60,4 @@ application-secrets.properties
 /docs/modernization/
 /docs/GITHUB_PUBLISHING_REPORT.md
 /mysql-connector-j-9.1.0/src/
+/docs/engineering/MYSQL_SETUP_REPORT.md

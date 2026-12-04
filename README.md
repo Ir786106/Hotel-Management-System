@@ -58,6 +58,8 @@ Use the [database guide](docs/engineering/DATABASE.md) to create a disposable sc
 
 ## Developer setup
 
+For MySQL 8.4 alongside XAMPP on Windows, see the [local setup and secure launcher](docs/engineering/DATABASE.md#local-windows-setup).
+
 ```powershell
 git clone https://github.com/Ir786106/Hotel-Management-System.git
 cd Hotel-Management-System

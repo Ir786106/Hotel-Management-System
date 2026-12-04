@@ -4,6 +4,7 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.sql.SQLException;
+import java.sql.Connection;
 import java.util.Arrays;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -16,11 +17,17 @@ final class Accounts {
 
     static Role authenticate(String username, char[] password, Role required)
             throws SQLException, GeneralSecurityException {
+        try (var db = Database.open()) {
+            return authenticate(db, username, password, required);
+        }
+    }
+
+    static Role authenticate(Connection db, String username, char[] password, Role required)
+            throws SQLException, GeneralSecurityException {
         byte[] salt = UNKNOWN_SALT;
         byte[] expected = UNKNOWN_HASH;
         Role role = null;
-        try (var db = Database.open();
-             var query = db.prepareStatement("SELECT password_salt, password_hash, role, enabled FROM app_account WHERE username = ?")) {
+        try (var query = db.prepareStatement("SELECT password_salt, password_hash, role, enabled FROM app_account WHERE username = ?")) {
             query.setString(1, username.strip());
             try (var rows = query.executeQuery()) {
                 if (rows.next()) {

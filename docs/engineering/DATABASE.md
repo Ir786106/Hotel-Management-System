@@ -1,4 +1,14 @@
-# Isolated database setup
+# Database setup
+
+## Local Windows setup
+
+Use MySQL 8.4 on loopback port 3307 with the automatic `MySQL84` Windows service. Keep its data directory separate from XAMPP and reserve port 3306 for MariaDB. If MySQL X Protocol is enabled, bind it to loopback on 33070. Do not open inbound firewall access.
+
+Build with Java 21 and `mvn --batch-mode clean verify`. Run `Start-Hotel-Management.cmd -Setup` to open the first-run wizard. Enter the MySQL root password privately and choose separate passwords for `hms_app`, `hotel-admin` and `front-desk`. The runtime password must contain at least 20 characters. Application passphrases must contain 15 to 128 characters. The wizard verifies a loopback MySQL 8.4 server before importing the schema and sorted migrations into an empty database. It preserves existing account passwords and stops if required tables are missing from a populated schema. Back up and review an existing, partial or legacy schema before attempting an upgrade.
+
+Double-click `Start-Hotel-Management.cmd` for daily use. Enter the `hms_app` database password at its masked prompt, then sign in with your application account. The launcher checks the Windows service, encrypted JDBC connectivity and required tables. Credentials are supplied to the application process for the current launch. If Windows denies service startup, have an administrator start only `MySQL84`. If JDBC fails, check that MySQL listens on 3307, the runtime account is local and the setup wizard completed.
+
+## Isolated database setup
 
 This setup targets an empty synthetic MySQL 8.4 instance. The bootstrap script creates hotelMS in the instance selected by the operator. Use a different local port, such as 3307, to keep the test instance separate from operational software. Supply the actual configured port and account names.
 
