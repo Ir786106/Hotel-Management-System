@@ -27,7 +27,7 @@ Before any approved deployment, validate MySQL provisioning, backups and restore
 
 On a graphical Windows desktop, run either launcher with the startup-check switch. It opens the sign-in frame and exits with code zero after verifying the frame initialized.
 
-    java -jar target/hotel-management-0.1.0-SNAPSHOT.jar --startup-check
+    java -jar target/hotel-management-0.1.2-beta.1.jar --startup-check
     HotelManagementSystem.exe --startup-check
 
 If an existing build output is locked by a process, configure an isolated Maven output using the hms.build.directory property and pass that same directory with package-managed.ps1 -MavenOutput. Keep project output under the workspace build directory.

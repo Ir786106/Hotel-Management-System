@@ -23,6 +23,13 @@ public final class ModernizationSmoke {
             rejects("100000000.00");
             rejects("NaN");
             char[] passphrase = {'f', 'i', 'x', 't', 'u', 'r', 'e'};
+            require(!Accounts.validNewPassword(passphrase, passphrase), "reject seven-character enrollment");
+            var shortest = new char[Accounts.MIN_PASSWORD_LENGTH];
+            require(Accounts.validNewPassword(shortest, shortest.clone()), "accept eight-character enrollment");
+            var longest = new char[Accounts.MAX_PASSWORD_LENGTH];
+            require(Accounts.validNewPassword(longest, longest.clone()), "accept 128-character enrollment");
+            var oversized = new char[Accounts.MAX_PASSWORD_LENGTH + 1];
+            require(!Accounts.validNewPassword(oversized, oversized), "reject oversized enrollment");
             byte[] salt = new byte[16];
             byte[] hash = Accounts.derive(passphrase, salt);
             require(Accounts.matches(passphrase, salt, hash), "matching passphrase");

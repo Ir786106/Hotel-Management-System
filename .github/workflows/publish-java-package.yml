@@ -1,0 +1,33 @@
+name: Publish Java package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          server-id: github
+      - name: Verify release ref
+        shell: bash
+        run: |
+          version="$(python3 -c 'import xml.etree.ElementTree as x; print(x.parse("pom.xml").getroot().find("{*}version").text)')"
+          test "$GITHUB_REF" = "refs/tags/v$version"
+      - name: Build and publish the application JAR and POM
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          registry="https://maven.pkg.github.com/${GITHUB_REPOSITORY_OWNER,,}/${GITHUB_REPOSITORY#*/}"
+          mvn --batch-mode --no-transfer-progress -DaltDeploymentRepository="github::$registry" deploy

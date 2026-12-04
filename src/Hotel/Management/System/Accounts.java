@@ -11,6 +11,8 @@ import javax.crypto.spec.PBEKeySpec;
 
 final class Accounts {
     enum Role { RECEPTION, ADMIN }
+    static final int MIN_PASSWORD_LENGTH = 8;
+    static final int MAX_PASSWORD_LENGTH = 128;
     private static final int ITERATIONS = 600_000;
     private static final byte[] UNKNOWN_SALT = new byte[16];
     private static final byte[] UNKNOWN_HASH = new byte[32];
@@ -58,6 +60,11 @@ final class Accounts {
         }
     }
 
+    static boolean validNewPassword(char[] password, char[] confirmation) {
+        return password != null && password.length >= MIN_PASSWORD_LENGTH
+                && password.length <= MAX_PASSWORD_LENGTH && Arrays.equals(password, confirmation);
+    }
+
     public static void main(String[] args) throws Exception {
         var console = System.console();
         if (console == null || args.length != 2 || !args[0].matches("[A-Za-z0-9_.-]{1,64}")) {
@@ -67,8 +74,8 @@ final class Accounts {
         char[] password = console.readPassword("New passphrase: ");
         char[] confirmation = console.readPassword("Confirm passphrase: ");
         try {
-            if (password == null || password.length < 15 || password.length > 128 || !Arrays.equals(password, confirmation)) {
-                throw new IllegalArgumentException("Use a matching passphrase containing 15 to 128 characters.");
+            if (!validNewPassword(password, confirmation)) {
+                throw new IllegalArgumentException("Use a matching passphrase containing 8 to 128 characters.");
             }
             byte[] salt = new byte[16];
             new SecureRandom().nextBytes(salt);

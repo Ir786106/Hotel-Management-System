@@ -73,8 +73,8 @@ final class LocalSetup {
             fields[i].setText("");
         }
         try {
-            if (secrets[0].length == 0 || secrets[1].length < 20) {
-                throw new IllegalArgumentException("Enter the root password and a runtime password of at least 20 characters.");
+            if (secrets[0].length == 0 || secrets[1].length < Accounts.MIN_PASSWORD_LENGTH) {
+                throw new IllegalArgumentException("Enter the root password and a runtime password of at least 8 characters.");
             }
             validate(secrets[2], secrets[3]);
             validate(secrets[4], secrets[5]);
@@ -96,8 +96,8 @@ final class LocalSetup {
     }
 
     private static void validate(char[] pass, char[] confirmation) {
-        if (pass.length < 15 || pass.length > 128 || !Arrays.equals(pass, confirmation)) {
-            throw new IllegalArgumentException("Application passphrases must match and contain 15 to 128 characters.");
+        if (!Accounts.validNewPassword(pass, confirmation)) {
+            throw new IllegalArgumentException("Application passphrases must match and contain 8 to 128 characters.");
         }
     }
 

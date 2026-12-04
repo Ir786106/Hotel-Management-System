@@ -66,7 +66,7 @@ For MySQL 8.4 alongside XAMPP on Windows, see the [local setup and secure launch
 git clone https://github.com/Ir786106/Hotel-Management-System.git
 cd Hotel-Management-System
 mvn --batch-mode clean verify
-java -jar .\target\hotel-management-0.1.0-SNAPSHOT.jar
+java -jar .\target\hotel-management-0.1.2-beta.1.jar
 ```
 
 Use Git LFS to obtain the complete historical art set if needed. The managed build uses selected assets and can build without the three large historical GIFs.

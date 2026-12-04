@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.ir786106</groupId>
   <artifactId>hotel-management</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.2-beta.1</version>
   <name>Hotel Management System</name>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
@@ -37,13 +37,6 @@
         <directory>src</directory>
         <includes>
           <include>icon/brand-*.png</include>
-          <include>icon/Admin.gif</include>
-          <include>icon/addemp.png</include>
-          <include>icon/back.gif</include>
-          <include>icon/back1.gif</include>
-          <include>icon/customer.png</include>
-          <include>icon/roomser.png</include>
-          <include>icon/updated.png</include>
         </includes>
       </resource>
     </resources>

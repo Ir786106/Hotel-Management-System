@@ -35,7 +35,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           mvn --batch-mode --no-transfer-progress clean verify
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          java -jar target/hotel-management-0.1.0-SNAPSHOT.jar --startup-check
+          $pom = [xml](Get-Content -Raw pom.xml)
+          java -jar "target/$($pom.project.artifactId)-$($pom.project.version).jar" --startup-check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $packageOutput = @(
             if ('${{ inputs.installers }}' -eq 'true') { ./scripts/package-managed.ps1 -Installer }
