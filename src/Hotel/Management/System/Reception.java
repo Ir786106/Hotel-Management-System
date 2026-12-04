@@ -9,7 +9,8 @@ public class Reception extends JFrame {
     private JFrame currentOpenWindow = null;  // Track currently opened child window
 
     public Reception() {
-        super("HOTEL MANAGEMENT SYSTEM");
+        super("Hotel Management System — Reception");
+        Branding.apply(this);
 
         // ---------------- Sidebar Panel (Left) ----------------
         JPanel panel1 = new JPanel();

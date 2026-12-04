@@ -1,73 +1,95 @@
 # Hotel Management System
 
-![Animated project heading](https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&pause=1200&color=2563EB&width=680&lines=Hotel+Management+System;Java+Swing+%C2%B7+MySQL+%C2%B7+JDBC)
+<p align="center"><img src="src/icon/brand-256.png" alt="Official Hotel Management System logo" width="112" height="112"></p>
 
-![Java 21](https://img.shields.io/badge/Java-21-2563EB) ![Swing desktop](https://img.shields.io/badge/UI-Swing-0F172A) ![MySQL 8.4 fixture](https://img.shields.io/badge/Database-MySQL_8.4-2563EB)
+![Hotel Management System animated banner](docs/assets/readme-hero.svg)
 
-Java Swing desktop software for a single hotel. This development build supports account sign-in, front-desk room monitoring, room search and housekeeping, dated reservations, walk-in and reserved check-in, room transfers, checkout, staff and transport directories, and department budgets. See the [current scope and release gates](docs/engineering/RELEASE_STATUS.md) before connecting it to hotel data.
+A Java Swing front desk for a single hotel. Manage room availability, dated reservations, guest stays, and settlement in MySQL.
 
-![Front desk dashboard showing the offline state](docs/screenshots/Dashboard-offline.png)
+[![Java 21](https://img.shields.io/badge/Java-21-2563EB?style=flat-square)](https://openjdk.org/projects/jdk/21/) [![Swing](https://img.shields.io/badge/UI-Swing-0F172A?style=flat-square)](#technology) [![MySQL](https://img.shields.io/badge/MySQL-8.4-2563EB?style=flat-square)](docs/engineering/DATABASE.md) [![JDBC](https://img.shields.io/badge/Data-JDBC-0F172A?style=flat-square)](docs/engineering/DEPENDENCIES.md) [![Maven](https://img.shields.io/badge/Build-Maven-2563EB?style=flat-square)](#developer-setup) [![Windows x64](https://img.shields.io/badge/Package-Windows_x64-0F172A?style=flat-square)](#download-and-installation)
 
-## Roles and configuration
+[![Windows build](https://github.com/Ir786106/Hotel-Management-System/actions/workflows/windows-build.yml/badge.svg?branch=main)](https://github.com/Ir786106/Hotel-Management-System/actions/workflows/windows-build.yml) [![GitHub stars](https://img.shields.io/github/stars/Ir786106/Hotel-Management-System?style=flat-square)](https://github.com/Ir786106/Hotel-Management-System/stargazers) [![GitHub forks](https://img.shields.io/github/forks/Ir786106/Hotel-Management-System?style=flat-square)](https://github.com/Ir786106/Hotel-Management-System/forks) [![GitHub issues](https://img.shields.io/github/issues/Ir786106/Hotel-Management-System?style=flat-square)](https://github.com/Ir786106/Hotel-Management-System/issues) [![Last commit](https://img.shields.io/github/last-commit/Ir786106/Hotel-Management-System/main?style=flat-square)](https://github.com/Ir786106/Hotel-Management-System/commits/main/)
 
-| Role | Current scope |
+[Application preview](#application-preview) · [Download and installation](#download-and-installation) · [Developer setup](#developer-setup) · [Release status](docs/engineering/RELEASE_STATUS.md)
+
+## Application preview
+
+![Tour of the sign-in, dashboard and checkout windows in the offline smoke test](docs/assets/offline-tour.gif)
+
+The tour uses actual Swing captures from the offline smoke test. [View static screenshots](docs/engineering/SCREENSHOTS.md)
+
+| Area | Current capability |
 |---|---|
-| Reception | Dashboard, reservations, check-in, transfers, checkout and housekeeping |
-| Administration | Room, employee, driver and budget administration |
+| Front desk | Room overview, room search and CSV export, overlapping-reservation protection, walk-in and reserved check-in, room transfers, checkout, and housekeeping |
+| Guest identity | Independent stay references and repeat guest links for new arrivals |
+| Financial records | Captured nightly rates, deposits, receipt references, administrator-recorded open-credit refunds and numbered invoices |
+| Administration | Room, staff, driver and budget screens, and authorized refunds |
 
-Supply HMS_DB_URL, HMS_DB_USER and HMS_DB_PASSWORD through the launch environment. The database guide covers isolated provisioning and interactive account enrollment.
+Reception handles day-to-day room and stay operations. Administration handles records and open-credit refunds. Historical stays without a folio still require reconciliation. [Module status](docs/engineering/MODULE_STATUS.md) · [Report catalog](docs/engineering/REPORT_CATALOG.md)
 
-## Build and run
+## Technology
 
-Prerequisites are Java 21, Maven for the managed build, and Git LFS for a complete copy of historical artwork. A Windows PowerShell build is available for local development using the tracked JDBC driver.
+Java 21 and Swing provide the desktop application. JDBC and MySQL 8.4 handle persistence. Maven builds the managed JAR, PowerShell packages Windows distributions, and GitHub Actions checks Windows startup, MySQL workflows and secrets.
+
+```mermaid
+flowchart LR
+    A[Swing desktop] --> B[Account and stay operations]
+    B --> C[JDBC transactions]
+    C --> D[(MySQL 8.4)]
+    E[Maven build] --> F[jpackage Windows distribution]
+```
+
+```mermaid
+flowchart LR
+    R[Reserve or walk in] --> I[Check in and open folio]
+    I --> P[Record receipts]
+    P --> X[Settle and issue invoice]
+    X --> H[Mark room dirty]
+    H --> C[Record cleaning]
+```
+
+[Architecture](docs/engineering/ARCHITECTURE.md) · [Database relationships and financial rules](docs/engineering/FOLIOS_AND_GUESTS.md) · [Operator walkthrough](docs/engineering/OPERATIONS.md)
+
+## Download and installation
+
+**No public binary release is available.** Local development artifacts are unsigned and the deployment verdict is HOLD. The [installation guide](docs/engineering/INSTALLATION_GUIDE.md) explains the Windows installers, portable ZIP and separate JAR distribution. A managed Windows package bundles Java. The JAR requires Java 21. All distributions require a separately provisioned MySQL instance for live operations.
+
+Use the [database guide](docs/engineering/DATABASE.md) to create a disposable schema, apply the migrations, configure HMS_DB_URL, HMS_DB_USER and HMS_DB_PASSWORD, and enroll accounts interactively. See the [version history](CHANGELOG.md) for changes. Do not enter real hotel records in the development build.
+
+## Developer setup
 
 ```powershell
-git lfs install
-git lfs pull
-mvn --batch-mode verify
+git clone https://github.com/Ir786106/Hotel-Management-System.git
+cd Hotel-Management-System
+mvn --batch-mode clean verify
 java -jar .\target\hotel-management-0.1.0-SNAPSHOT.jar
 ```
 
-Alternatively, build the runnable JAR and bundled Windows application image with the following command. The script prints the artifact location and writes SHA-256 checksums for the distribution files.
+Use Git LFS to obtain the complete historical art set if needed. The managed build uses selected assets and can build without the three large historical GIFs.
 
-```powershell
-.\scripts\build.ps1 -Test -AppImage
+- `mvn verify` runs graphical smoke checks when a desktop is available.
+- `bash scripts/test-fixture.sh` uses a disposable MySQL container for operations and financial regression tests. It requires Docker, Bash, Maven and OpenSSL.
+- On Windows x64 with PowerShell 7 and Java 21, `./scripts/package-managed.ps1` builds the portable app image and ZIPs. Add `-Installer` on a machine with compatible WiX 3 tooling for EXE and MSI generation. [Packaging details](docs/engineering/DEPLOYMENT.md)
+
+```text
+src/Hotel/Management/System/   Swing screens and JDBC-backed operations
+database/migrations/          Additive account, reservation and finance migrations
+scripts/                      Builds, packaging and disposable MySQL tests
+tests/                        Offline and integration regressions
+docs/engineering/              Setup, architecture and verification
+docs/screenshots/              Actual application captures
 ```
 
-The sign-in screen can launch without MySQL. For an isolated MySQL 8.4 development instance, see [Database setup](docs/engineering/DATABASE.md) for schema initialization and account enrollment, and [Application operation](docs/engineering/OPERATIONS.md) for the available workflows.
+## Troubleshooting and roadmap
 
-## Test and package
+If sign-in is unavailable, check the database instance, environment settings and account migration. If financial views cannot load, apply every migration documented for the current source. Keep `lib` beside the JAR. Consult the [security policy](SECURITY.md) before sharing logs.
 
-- `mvn verify` runs the offline smoke suite. UI cases are skipped in headless sessions.
-- `bash scripts/test-fixture.sh` provisions a disposable MySQL container, compiles the project, and tests database-backed room operations. Requires Docker, Maven, Bash and OpenSSL.
-- `./scripts/package-managed.ps1` packages the Maven build with its runtime, and `-Installer` additionally requests an MSI with WiX 3. Check the [release status](docs/engineering/RELEASE_STATUS.md) for verification limits.
+Legacy financial reconciliation, broader permissions, remaining reporting, signing, and clean-machine installation acceptance are open. [Implementation report](docs/engineering/FINAL_MODERNIZATION_REPORT.md)
 
-See the [Windows distribution guide](docs/engineering/DEPLOYMENT.md), [dependency inventory](docs/engineering/DEPENDENCIES.md) and [screen captures](docs/engineering/SCREENSHOTS.md). The [architecture](docs/engineering/ARCHITECTURE.md) describes the current packages, data model, and role boundaries. The [report catalog](docs/engineering/REPORT_CATALOG.md) tracks available reports and required data. The [security policy](SECURITY.md) explains configuration and sensitive data handling.
+[Official branding and asset provenance](assets/branding/README.md)
 
-The MySQL JAR is governed by Oracle's supplied license. The repository does not currently establish redistribution rights for all project artwork or a first-party software license. Public distribution requires confirming both.
+## Contributions and licensing
 
-## Troubleshooting
+Maintainer: [Ir786106](https://github.com/Ir786106). Reproduce issues with synthetic data and include the build version and relevant redacted diagnostics. There is no first-party license declaration. Consult the [dependency inventory](docs/engineering/DEPENDENCIES.md) and verify artwork and redistribution obligations before publishing binary packages.
 
-| Symptom | Check |
-|---|---|
-| Sign-in is unavailable | Verify the target instance, HMS_DB environment values and account migration |
-| Rooms or reservations are unavailable | Apply all documented migrations to the isolated schema and verify the runtime account grants |
-| JDBC class missing | Keep the generated lib directory beside the JAR |
-| UI checks skipped | Run tests in a graphical desktop session |
-
-Maintainer: [Ir786106](https://github.com/Ir786106). Report reproducible bugs without guest data or credentials.
-
-## Project layout
-
-| Path | Contents |
-|---|---|
-| src/Hotel/Management/System | Swing views, account logic, stay operations and JDBC queries |
-| database/migrations | MySQL account and reservation schema changes |
-| scripts | Builds, packaging and disposable MySQL fixtures |
-| tests | Runnable offline and MySQL test suites |
-| docs/engineering | Setup, operator workflows, issue, module and report registers |
-| docs/screenshots | Actual screenshots captured without a live hotel database |
-
-## Roadmap
-
-New stays use a recorded folio and settled invoice. Historical stays without a verified folio require reconciliation. Full accounting controls, complete legacy migration, and wider permission and reporting coverage remain development work. See the [Phase 2 financial rules](docs/engineering/FOLIOS_AND_GUESTS.md). See the release status for the full gates.
+![Animated blue divider](docs/assets/readme-footer.svg)

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="184" viewBox="0 0 1000 184" role="img" aria-labelledby="title description">
+  <title id="title">Hotel Management System</title>
+  <desc id="description">Java Swing front desk with MySQL-backed reservations and folios.</desc>
+  <defs>
+    <linearGradient id="background">
+      <stop stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#172554"/>
+    </linearGradient>
+    <clipPath id="typing">
+      <rect x="54" y="94" width="880" height="36">
+        <animate attributeName="width" values="0;0;880;880" keyTimes="0;.08;.66;1" dur="3s" fill="freeze"/>
+      </rect>
+    </clipPath>
+  </defs>
+  <rect width="1000" height="184" rx="18" fill="url(#background)"/>
+  <path fill="#1e3a8a" d="M0 155 Q250 111 500 154 T1000 155 V184 H0Z">
+    <animate attributeName="d" dur="8s" repeatCount="indefinite" values="M0 155 Q250 111 500 154 T1000 155 V184 H0Z;M0 155 Q250 152 500 139 T1000 155 V184 H0Z;M0 155 Q250 111 500 154 T1000 155 V184 H0Z"/>
+  </path>
+  <text x="54" y="74" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="45" font-weight="700">Hotel Management System</text>
+  <text x="54" y="115" clip-path="url(#typing)" fill="#a5f3fc" font-family="monospace" font-size="21">Rooms, reservations, guest stays and folios</text>
+</svg>

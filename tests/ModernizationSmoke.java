@@ -53,7 +53,11 @@ public final class ModernizationSmoke {
             await(() -> java.util.Arrays.stream(Window.getWindows()).anyMatch(w -> w instanceof Login && w.isShowing()));
             SwingUtilities.invokeAndWait(() -> {
                 for (Window window : Window.getWindows()) {
-                    if (window instanceof Login && window.isShowing()) snapshot(window, args[0], "Login-offline");
+                    if (window instanceof Login && window.isShowing()) {
+                        var sizes = window.getIconImages().stream().map(img -> img.getWidth(null)).toList();
+                        require(sizes.equals(java.util.List.of(16, 24, 32, 48, 64, 128, 256)), "official icon resources");
+                        snapshot(window, args[0], "Login-offline");
+                    }
                 }
             });
             System.out.println("PASS packaged entrypoint reached visible login");

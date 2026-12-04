@@ -11,6 +11,7 @@ import javax.swing.*;
 class SignInView extends JFrame {
     SignInView(String heading, Accounts.Role requiredRole) {
         super("Hotel Management System — " + heading);
+        Branding.apply(this);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         JPanel page = new JPanel(new GridBagLayout());
         page.setBackground(new Color(0xF5F7FA));
@@ -22,7 +23,7 @@ class SignInView extends JFrame {
         layout.weightx = 1;
         layout.fill = GridBagConstraints.HORIZONTAL;
         layout.insets = new Insets(4, 0, 4, 0);
-        JLabel brand = new JLabel("Hotel Management System");
+        JLabel brand = new JLabel("Hotel Management System", Branding.mark(), SwingConstants.LEADING);
         brand.setForeground(new Color(0x1D4ED8));
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 15f));
         card.add(brand, layout);

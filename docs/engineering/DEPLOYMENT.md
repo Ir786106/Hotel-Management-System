@@ -1,6 +1,6 @@
 # Windows development distribution
 
-Use Java 21 to build the managed artifact, then run the package script. The resulting directory contains the Windows launcher, local runtime and application libraries.
+Use Java 21 to build the managed artifact, then run the package script. The resulting directory contains the Windows launcher, bundled runtime, portable ZIP, managed JAR ZIP and checksum file. Package filenames use the version from pom.xml. Windows installer metadata uses the numeric portion of that version.
 
 ```powershell
 mvn --batch-mode clean verify
@@ -9,11 +9,13 @@ mvn --batch-mode clean verify
 
 Run `HotelManagementSystem.exe` from the printed application-image directory. Keep the directory intact. Launch with the external database environment from the [database guide](DATABASE.md). Application files and MySQL data live separately.
 
-For an MSI, use JDK 21 with compatible WiX 3 `candle.exe` and `light.exe` on PATH:
+For both an MSI and an EXE setup, use JDK 21 with compatible WiX 3 `candle.exe` and `light.exe` on PATH:
 
 ```powershell
 ./scripts/package-managed.ps1 -Installer
 ```
+
+Use `./scripts/test-windows-distribution.ps1 -Distribution <directory>` to check SHA-256 digests and startup from both ZIPs.
 
 The local MSI required a Windows session where the Windows Installer service could run WiX validation. The default sandbox denied service access. Compare the distribution files against `SHA256SUMS.txt` when packaging succeeds. The clean-install, upgrade, uninstall, signing and operator acceptance gates still apply. An unsigned local build is for synthetic development only.
 

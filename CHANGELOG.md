@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Integrated the supplied seven-size icon into the application, installer and README.
+- Added maintained Windows EXE, MSI, portable ZIP and JAR ZIP packaging with checksums and extracted startup verification.
+
 - Replaced the animated route chooser with a database-backed front-desk overview and responsive layout. Added offline feedback and sign-out.
 - Added dated room bookings, conflict checking, cancellation and reserved arrival on MySQL. Added a disposable legacy column migration and restore test.
 - Added CSV export for room status and availability search, using the current result set and a new output file.

@@ -25,6 +25,7 @@ Desktop.ini
 /bin/
 /artifacts/
 /releases/
+/release-output/
 /installer/output/
 .gradle/
 *.class

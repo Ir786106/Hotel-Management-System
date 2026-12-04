@@ -30,6 +30,7 @@
       <resource>
         <directory>src</directory>
         <includes>
+          <include>icon/brand-*.png</include>
           <include>icon/Admin.gif</include>
           <include>icon/addemp.png</include>
           <include>icon/back.gif</include>
@@ -54,6 +55,7 @@
           <archive>
             <manifest>
               <addClasspath>true</addClasspath>
+              <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
               <classpathPrefix>lib/</classpathPrefix>
               <mainClass>Hotel.Management.System.Splash</mainClass>
             </manifest>

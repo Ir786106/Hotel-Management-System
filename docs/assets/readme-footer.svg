@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="36" viewBox="0 0 1000 36" aria-hidden="true">
+  <path fill="none" stroke="#3b82f6" stroke-width="2" d="M0 18 Q250 5 500 18 T1000 18">
+    <animate attributeName="d" dur="8s" repeatCount="indefinite" values="M0 18 Q250 5 500 18 T1000 18;M0 18 Q250 31 500 18 T1000 18;M0 18 Q250 5 500 18 T1000 18"/>
+  </path>
+</svg>

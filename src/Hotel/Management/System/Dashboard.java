@@ -18,11 +18,12 @@ public class Dashboard extends JFrame {
 
     public Dashboard() {
         super("Hotel Management System");
+        Branding.apply(this);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         JPanel page = new JPanel(new BorderLayout(0, 20));
         page.setBackground(CANVAS);
         page.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-        JLabel title = new JLabel("Front desk overview");
+        JLabel title = new JLabel("Front desk overview", Branding.mark(), SwingConstants.LEADING);
         title.setForeground(INK);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 26f));
         page.add(title, BorderLayout.NORTH);
@@ -58,6 +59,8 @@ public class Dashboard extends JFrame {
         actions.setOpaque(false);
         JButton reception = new JButton("Reception");
         JButton admin = new JButton("Administration");
+        JButton about = new JButton("About");
+        about.addActionListener(event -> Branding.showAbout(this));
         JButton signOut = new JButton("Sign out");
         reception.addActionListener(event -> navigate(Reception::new));
         admin.addActionListener(event -> navigate(Login2::new));
@@ -70,6 +73,7 @@ public class Dashboard extends JFrame {
         actions.add(reception);
         actions.add(admin);
         actions.add(refresh);
+        actions.add(about);
         actions.add(signOut);
         footer.add(actions, BorderLayout.CENTER);
         page.add(footer, BorderLayout.SOUTH);

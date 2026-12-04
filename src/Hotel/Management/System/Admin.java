@@ -9,7 +9,8 @@ public class Admin extends JFrame implements ActionListener {
     RoundedButton add_Employee, add_Room, add_Driver, logout, budget, refunds;
 
     public Admin() {
-        super("HOTEL MANAGEMENT SYSTEM");
+        super("Hotel Management System — Administration");
+        Branding.apply(this);
 
         JLabel titleLabel = new JLabel("Admin");
         titleLabel.setBounds(570, 90, 200, 100);

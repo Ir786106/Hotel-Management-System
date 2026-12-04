@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      installers:
+        description: Also validate local EXE and MSI generation on a WiX 3 runner
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +37,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           java -jar target/hotel-management-0.1.0-SNAPSHOT.jar --startup-check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./scripts/package-managed.ps1
+          $packageOutput = @(
+            if ('${{ inputs.installers }}' -eq 'true') { ./scripts/package-managed.ps1 -Installer }
+            else { ./scripts/package-managed.ps1 }
+          )
+          $packageOutput | Write-Output
+          $location = $packageOutput | Where-Object { $_ -like 'Managed distribution: *' } | Select-Object -Last 1
+          if (!$location) { throw 'No distribution directory was reported.' }
+          ./scripts/test-windows-distribution.ps1 -Distribution $location.Substring('Managed distribution: '.Length)
       - uses: actions/upload-artifact@v6.0.0
         with:
           name: hotel-management-windows-verification
