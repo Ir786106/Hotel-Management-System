@@ -60,6 +60,11 @@ class SignInView extends JFrame {
         preferences.add(Ui.muted(version), java.awt.BorderLayout.WEST);
         preferences.add(AppTheme.toggle(), java.awt.BorderLayout.EAST);
         card.add(preferences, layout);
+        if (requiredRole == null) {
+            var database = new JButton("Connect or set up database");
+            database.addActionListener(event -> LocalSetup.showConnection(this, status));
+            card.add(database, layout);
+        }
 
         submit.addActionListener(event -> {
             if (username.getText().isBlank()) {
@@ -96,7 +101,7 @@ class SignInView extends JFrame {
         page.add(card, center);
         setContentPane(Ui.scroll(page));
         setMinimumSize(new Dimension(410, 390));
-        setSize(590, 535);
+        setSize(590, 580);
         setLocationRelativeTo(null);
         setVisible(true);
         username.requestFocusInWindow();

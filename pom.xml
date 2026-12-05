@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.ir786106</groupId>
   <artifactId>hotel-management</artifactId>
-  <version>0.1.2-beta.1</version>
+  <version>0.1.3-beta.1</version>
   <name>Hotel Management System</name>
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
@@ -33,6 +33,13 @@
     <sourceDirectory>src</sourceDirectory>
     <testSourceDirectory>tests</testSourceDirectory>
     <resources>
+      <resource>
+        <directory>${project.basedir}</directory>
+        <includes>
+          <include>My SQL.sql</include>
+          <include>database/migrations/V*.sql</include>
+        </includes>
+      </resource>
       <resource>
         <directory>src</directory>
         <includes>

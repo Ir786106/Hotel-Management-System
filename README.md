@@ -65,6 +65,12 @@ This is a short sequence of real application windows. See the [full gallery](doc
 
 </details>
 
+### Startup and database setup
+
+| Branded startup | Guided database setup |
+|---|---|
+| [![Startup splash with the official app icon](docs/screenshots/after/Startup-splash.png)](docs/screenshots/after/Startup-splash.png) | [![Database setup form with empty password fields](docs/screenshots/after/Database-setup.png)](docs/screenshots/after/Database-setup.png) |
+
 ## Technology
 
 | Layer | Tools |
@@ -132,9 +138,18 @@ The legacy `customer` table holds stay records. New stays can link to a separate
 
 ## Database and configuration
 
-On Windows, confirm a separate loopback MySQL 8.4 instance on port **3307** and keep XAMPP/MariaDB independent. Run `Start-Hotel-Management.cmd -Setup` after the Maven build to authorize initialization and enrollment through private prompts. The wizard verifies the target and initializes an empty schema. Review and back up existing data before changing its schema.
+The current source build opens a branded splash followed by the sign-in screen. Choose **Connect or set up database**. Select **Connect an existing database** to enter an already provisioned runtime password, or **Set up local database** to initialize and enroll accounts. The wizard also opens with `--setup` in the current Windows launcher. The older published Java beta uses the [separate Windows launcher workflow](docs/engineering/DATABASE.md).
 
-The wizard provisions the loopback JDBC user `hms_app` and the application logins `hotel-admin` and `front-desk`. The database password minimum is 8 characters. New application passphrases use 8–128 characters. Use separate credentials. Run `Start-Hotel-Management.cmd` for daily launch and enter the runtime password at its masked prompt. [Database setup and manual migrations](docs/engineering/DATABASE.md)
+Use a separate MySQL 8.4 service on loopback port **3307**. Keep XAMPP/MariaDB independent. The wizard requires your current MySQL root password for initialization. It verifies the target and initializes an empty schema. Back up and review any existing schema before changing it.
+
+| Account | Purpose | Password |
+|---|---|---|
+| MySQL `root` | Authorize setup only | Current MySQL administrator password |
+| `hms_app` | Local database connection | At least 8 characters |
+| `hotel-admin` | Staff sign-in as administrator | 8–128 characters for a new passphrase |
+| `front-desk` | Staff sign-in as receptionist | 8–128 characters for a new passphrase |
+
+Use separate credentials and enter them privately. Setup preserves existing staff and database passwords. [Database setup and manual migrations](docs/engineering/DATABASE.md)
 
 | Variable | Purpose |
 |---|---|
@@ -144,6 +159,8 @@ The wizard provisions the loopback JDBC user `hms_app` and the application login
 | `HMS_CURRENCY` | Development currency used for newly created folios. Defaults to USD. |
 
 ## Build and run
+
+These commands reproduce the public beta. To try the current splash and in-app setup flow, build the default branch and run the JAR named by the version in [pom.xml](pom.xml).
 
 ```powershell
 git clone https://github.com/Ir786106/Hotel-Management-System.git

@@ -13,6 +13,12 @@ The [published beta](https://github.com/Ir786106/Hotel-Management-System/release
 3. For the JAR ZIP, extract it, keep the lib directory alongside the JAR and run the JAR with Java 21.
 4. Where the Windows installer has been approved for the test machine, use one installer package. The packaging is per user and requests installation-directory and shortcut options. The local development builds are unsigned.
 
+## First launch on Windows
+
+The current development build opens a branded splash, then the staff sign-in screen. Select **Connect or set up database** to connect a previously provisioned local MySQL instance or open the setup wizard. Enter credentials only in the application prompts. The runtime password minimum is 8 characters and new staff passphrases use 8–128 characters. Existing account passwords are retained.
+
+If startup shows the old 20-character requirement, check the build shown on the sign-in screen. Open Hotel Management System from the upgraded Windows installation. The current wizard is included in the application and does not require a source checkout.
+
 ## Upgrade and uninstall
 
 Back up the database and retain a verified copy of the old application and its configuration before upgrade. Run the documented migration on a disposable copy first. EXE and MSI are alternative installation formats for the same product. Do not install both for the same version. Test a replacement build from a clean environment before operational use.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a branded startup splash and an in-app local database connection and setup flow.
+- Packaged schema resources and added inline password validation with a retryable setup window.
+
 - Reorganized the public README, theme-aware presentation, setup links and repository templates.
 
 ## v0.1.2-beta.1

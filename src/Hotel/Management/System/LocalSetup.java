@@ -1,6 +1,6 @@
 package Hotel.Management.System;
 
-import java.awt.GridLayout;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -16,13 +16,14 @@ import javax.swing.*;
 final class LocalSetup {
     private static final String URL = "jdbc:mysql://127.0.0.1:3307/";
     private static final String TLS = "?sslMode=REQUIRED&connectTimeout=4000&socketTimeout=15000";
+    static final String RUNTIME_URL = URL + "hotelMS" + TLS;
     private static final String RUNTIME = "'hms_app'@'127.0.0.1'";
     private static final Set<String> TABLES = Set.of("room", "customer", "employee", "driver",
             "department", "app_account", "room_reservation", "stay_folio", "folio_receipt",
             "stay_invoice", "invoice_night", "guest_profile", "guest_stay", "folio_refund");
 
     public static void main(String[] args) throws Exception {
-        if ("--check".equals(args[0])) {
+        if (args.length == 1 && "--check".equals(args[0])) {
             try (var db = Database.open()) {
                 verifyServer(db);
                 verifyTables(db);
@@ -37,67 +38,212 @@ final class LocalSetup {
         }
         SwingUtilities.invokeLater(() -> {
             AppTheme.initialize();
-            runWizard(Path.of(args[0]));
+            runWizard(null, args.length == 0 ? null : Path.of(args[0]), () -> new Login());
         });
     }
 
-    private static void runWizard(Path root) {
-        var rootPassword = new JPasswordField();
-        var runtime = new JPasswordField();
-        var admin = new JPasswordField();
-        var adminConfirm = new JPasswordField();
-        var reception = new JPasswordField();
-        var receptionConfirm = new JPasswordField();
-        var fields = new JPasswordField[]{rootPassword, runtime, admin, adminConfirm, reception, receptionConfirm};
+    static void runWizard(java.awt.Window owner, Path root, Runnable completed) {
+        var dialog = new JDialog(owner, "Hotel Management System — Database setup",
+                java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        Branding.apply(dialog);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        var fields = new JPasswordField[6];
         String[] labels = {"MySQL root password", "hms_app password", "hotel-admin passphrase",
-                "Repeat hotel-admin passphrase", "front-desk passphrase", "Repeat front-desk passphrase"};
-        var panel = new JPanel(new GridLayout(0, 2, 8, 8));
-        panel.add(new JLabel("Server and database"));
-        panel.add(new JLabel("127.0.0.1:3307 / hotelMS"));
+                "Confirm administrator passphrase", "front-desk passphrase", "Confirm receptionist passphrase"};
+        var form = new Ui.Fields();
         for (int i = 0; i < fields.length; i++) {
-            panel.add(new JLabel(labels[i]));
-            panel.add(fields[i]);
+            fields[i] = new JPasswordField(22);
+            form.addRow(labels[i], fields[i]);
         }
-        char echo = rootPassword.getEchoChar();
-        var show = new JCheckBox("Show passwords");
-        show.addActionListener(event -> {
-            for (var field : fields) field.setEchoChar(show.isSelected() ? (char) 0 : echo);
+        var reveal = new JCheckBox("Show credentials");
+        char echo = fields[0].getEchoChar();
+        reveal.addActionListener(event -> {
+            for (var field : fields) field.setEchoChar(reveal.isSelected() ? (char) 0 : echo);
         });
-        panel.add(show);
-        panel.add(new JLabel("Existing account passwords are retained."));
-        if (JOptionPane.showConfirmDialog(null, panel, "Authorize local hotel setup",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
-        char[][] secrets = new char[fields.length][];
-        for (int i = 0; i < fields.length; i++) {
-            secrets[i] = fields[i].getPassword();
-            fields[i].setText("");
+        var status = Ui.muted(" ");
+        status.setPreferredSize(new java.awt.Dimension(300, 44));
+        status.getAccessibleContext().setAccessibleName("Database setup result");
+        form.addRow("Visibility", reveal);
+        form.addRow("Status", status);
+        var submit = new JButton("Validate and set up");
+        Ui.primary(submit);
+        var cancel = new JButton("Close");
+        cancel.addActionListener(event -> dialog.dispose());
+        form.actions(submit, cancel);
+        var page = Ui.surface(new java.awt.BorderLayout(0, Ui.GAP));
+        var header = new JPanel(new java.awt.GridLayout(0, 1, 0, 6));
+        header.setOpaque(false);
+        var title = Ui.heading("Database setup");
+        title.setIcon(Branding.mark());
+        title.setIconTextGap(10);
+        header.add(title);
+        header.add(Ui.muted("Local MySQL · 127.0.0.1:3307 · hotelMS"));
+        header.add(Ui.muted("Runtime password: 8+ characters. Staff passphrases: 8–128 characters."));
+        header.add(Ui.muted("For existing accounts, enter their current passwords."));
+        page.add(header, java.awt.BorderLayout.NORTH);
+        page.add(Ui.scroll(form), java.awt.BorderLayout.CENTER);
+        dialog.setContentPane(page);
+        dialog.setMinimumSize(new java.awt.Dimension(540, 460));
+        var bounds = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        dialog.setSize(Math.min(735, bounds.width), Math.min(575, bounds.height));
+        dialog.setLocationRelativeTo(owner);
+        dialog.getRootPane().setDefaultButton(submit);
+        submit.addActionListener(event -> {
+            var secrets = new char[fields.length][];
+            for (int i = 0; i < fields.length; i++) secrets[i] = fields[i].getPassword();
+            try {
+                validateSetup(secrets);
+            } catch (IllegalArgumentException invalid) {
+                clear(secrets);
+                status.setText(invalid.getMessage());
+                return;
+            }
+            for (var field : fields) {
+                field.setText("");
+                field.setEnabled(false);
+                field.setEchoChar(echo);
+            }
+            reveal.setSelected(false);
+            reveal.setEnabled(false);
+            submit.setEnabled(false);
+            cancel.setEnabled(false);
+            dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+            status.setText("Verifying MySQL and staff accounts…");
+            new SwingWorker<String, Void>() {
+                @Override protected String doInBackground() throws Exception {
+                    try {
+                        String message = provision(root, secrets);
+                        Database.useLocalAccount(secrets[1]);
+                        return message;
+                    } finally {
+                        clear(secrets);
+                    }
+                }
+                @Override protected void done() {
+                    try {
+                        get();
+                        dialog.dispose();
+                        completed.run();
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        status.setText("Setup interrupted. Try again.");
+                    } catch (java.util.concurrent.ExecutionException failure) {
+                        status.setText(setupError(failure.getCause()));
+                    } finally {
+                        if (dialog.isDisplayable()) {
+                            for (var field : fields) field.setEnabled(true);
+                            reveal.setEnabled(true);
+                            submit.setEnabled(true);
+                            cancel.setEnabled(true);
+                            dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                            fields[0].requestFocusInWindow();
+                        }
+                    }
+                }
+            }.execute();
+        });
+        dialog.setVisible(true);
+    }
+
+    static void showConnection(JFrame owner, JLabel status) {
+        var existing = new JButton("Connect an existing database");
+        var setup = new JButton("Set up local database");
+        var dialog = new JDialog(owner, "Hotel database", true);
+        Branding.apply(dialog);
+        var card = Ui.surface(new java.awt.GridLayout(0, 1, 0, 12));
+        card.add(Ui.heading("Connect your hotel database"));
+        card.add(Ui.muted("Use the existing hms_app account or initialize a local MySQL database."));
+        card.add(existing);
+        card.add(setup);
+        dialog.setContentPane(card);
+        dialog.pack();
+        dialog.setLocationRelativeTo(owner);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        setup.addActionListener(event -> {
+            dialog.dispose();
+            runWizard(owner, null, () -> status.setText("Database ready. Sign in with your staff account."));
+        });
+        existing.addActionListener(event -> {
+            dialog.dispose();
+            var input = new JPasswordField(22);
+            var caption = new JLabel("MySQL hms_app password");
+            caption.setLabelFor(input);
+            if (JOptionPane.showConfirmDialog(owner, new Object[]{caption, input}, "Connect to local MySQL",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+            char[] password = input.getPassword();
+            input.setText("");
+            status.setText("Checking database connection…");
+            Ui.work(owner, () -> {
+                try (var runtime = connect("hotelMS", "hms_app", password)) {
+                    verifyServer(runtime);
+                    verifyTables(runtime);
+                    verifyRuntime(runtime);
+                    Database.useLocalAccount(password);
+                    return true;
+                } finally {
+                    Arrays.fill(password, '\0');
+                }
+            }, ready -> status.setText("Database connected. Enter your staff credentials."),
+                    () -> status.setText("Database connection failed. Check MySQL and the runtime password."), () -> {});
+        });
+        dialog.setVisible(true);
+    }
+
+    private static void clear(char[][] secrets) {
+        for (var secret : secrets) Arrays.fill(secret, '\0');
+    }
+
+    private static String setupError(Throwable error) {
+        if (error instanceof SQLException sql) {
+            return switch (sql.getErrorCode()) {
+                case 1045 -> "Access denied. Check the MySQL passwords.";
+                case 1819 -> "MySQL rejected the password under its server policy.";
+                default -> "Database setup failed (MySQL code " + sql.getErrorCode() + ").";
+            };
         }
-        try {
-            if (secrets[0].length == 0 || secrets[1].length < Accounts.MIN_PASSWORD_LENGTH) {
-                throw new IllegalArgumentException("Enter the root password and a runtime password of at least 8 characters.");
-            }
-            validate(secrets[2], secrets[3]);
-            validate(secrets[4], secrets[5]);
-            if (Arrays.equals(secrets[2], secrets[4]) || Arrays.equals(secrets[0], secrets[1])
-                    || Arrays.equals(secrets[1], secrets[2]) || Arrays.equals(secrets[1], secrets[4])) {
-                throw new IllegalArgumentException("Use separate passwords for the database and application accounts.");
-            }
-            String result = provision(root, secrets);
-            JOptionPane.showMessageDialog(null, result);
-        } catch (SQLException failure) {
-            JOptionPane.showMessageDialog(null, "Database operation failed (SQLState "
-                    + failure.getSQLState() + ", code " + failure.getErrorCode() + "). Check credentials and schema state.",
-                    "Setup incomplete", JOptionPane.ERROR_MESSAGE);
-        } catch (Exception failure) {
-            JOptionPane.showMessageDialog(null, failure.getMessage(), "Setup incomplete", JOptionPane.ERROR_MESSAGE);
-        } finally {
-            for (var secret : secrets) Arrays.fill(secret, '\0');
+        if (error instanceof IllegalStateException) return "<html>" + error.getMessage() + "</html>";
+        return "Setup failed. Verify the database and the packaged schema.";
+    }
+
+    private static void validateSetup(char[][] secrets) {
+        if (secrets[0].length == 0) throw new IllegalArgumentException("Enter your current MySQL root password.");
+        if (!validRuntimePassword(secrets[1])) {
+            throw new IllegalArgumentException("hms_app requires at least 8 characters.");
+        }
+        if (!Accounts.validNewPassword(secrets[2], secrets[3])) {
+            throw new IllegalArgumentException("<html>Administrator passphrases must match<br>and use 8–128 characters.</html>");
+        }
+        if (!Accounts.validNewPassword(secrets[4], secrets[5])) {
+            throw new IllegalArgumentException("<html>Reception passphrases must match<br>and use 8–128 characters.</html>");
+        }
+        if (Arrays.equals(secrets[2], secrets[4]) || Arrays.equals(secrets[0], secrets[1])
+                || Arrays.equals(secrets[1], secrets[2]) || Arrays.equals(secrets[1], secrets[4])) {
+            throw new IllegalArgumentException("<html>Use separate passwords for the<br>database and staff accounts.</html>");
         }
     }
 
-    private static void validate(char[] pass, char[] confirmation) {
-        if (!Accounts.validNewPassword(pass, confirmation)) {
-            throw new IllegalArgumentException("Application passphrases must match and contain 8 to 128 characters.");
+    static boolean validRuntimePassword(char[] password) {
+        return password != null && password.length >= Accounts.MIN_PASSWORD_LENGTH;
+    }
+
+    private static void applySchema(java.sql.Statement statement, Path root) throws Exception {
+        if (root != null) {
+            applySql(statement, Files.readString(root.resolve("My SQL.sql")));
+            try (var migrations = Files.list(root.resolve("database/migrations"))) {
+                for (var file : migrations.filter(path -> path.getFileName().toString()
+                        .matches("V[0-9]+__.*\\.sql")).sorted().toList()) {
+                    applySql(statement, Files.readString(file));
+                }
+            }
+            return;
+        }
+        for (String name : java.util.List.of("My SQL.sql", "database/migrations/V001__account_hashes.sql",
+                "database/migrations/V002__dated_reservations.sql", "database/migrations/V003__stay_folios.sql",
+                "database/migrations/V004__guest_identities.sql", "database/migrations/V005__folio_credit_refunds.sql")) {
+            try (var stream = LocalSetup.class.getClassLoader().getResourceAsStream(name)) {
+                if (stream == null) throw new IllegalStateException("Missing setup resource: " + name);
+                applySql(statement, new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            }
         }
     }
 
@@ -108,13 +254,7 @@ final class LocalSetup {
                 if (!result.next() || result.getInt(1) != 1) throw new IllegalStateException("Another setup is running.");
             }
             if (tableNames(db).isEmpty()) {
-                applySql(statement, root.resolve("My SQL.sql"));
-                try (var migrations = Files.list(root.resolve("database/migrations"))) {
-                    for (var file : migrations.filter(path -> path.getFileName().toString()
-                            .matches("V[0-9]+__.*\\.sql")).sorted().toList()) {
-                        applySql(statement, file);
-                    }
-                }
+                applySchema(statement, root);
             }
             verifyTables(db);
             statement.execute("USE hotelMS");
@@ -205,9 +345,9 @@ final class LocalSetup {
         }
     }
 
-    private static void applySql(java.sql.Statement statement, Path file) throws Exception {
+    private static void applySql(java.sql.Statement statement, String contents) throws Exception {
         // The bundled scripts use plain DDL with no routines or semicolons inside literals.
-        String sql = Files.readString(file).replaceAll("(?m)--[^\\r\\n]*", "");
+        String sql = contents.replaceAll("(?m)--[^\\r\\n]*", "");
         for (String command : sql.split(";")) {
             if (!command.isBlank()) statement.execute(command);
         }
