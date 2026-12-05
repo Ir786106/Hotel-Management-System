@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a reproducible desktop or build issue.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional data. Remove credentials, account information, guest records, and private details from all attachments.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: State the steps and what you observed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Application, Windows, Java, and MySQL versions
+      placeholder: App version, OS version, Java version, MySQL version
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted logs or synthetic screenshots

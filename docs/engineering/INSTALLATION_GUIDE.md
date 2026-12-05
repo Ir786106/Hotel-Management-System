@@ -2,6 +2,10 @@
 
 **Development builds are for synthetic data.** The operating system target is Windows x64. The Windows application image, installer and portable package include Java. The separate JAR distribution requires Java 21. A MySQL 8.4 instance is provided separately. See the [database setup](DATABASE.md), including schema and interactive account enrollment.
 
+## Public beta
+
+The [published beta](https://github.com/Ir786106/Hotel-Management-System/releases/tag/v0.1.2-beta.1) contains the application JAR, POM and SHA-256 checksums. To stage all required dependencies, build the tagged source with Maven verify. The unsigned EXE, MSI and portable ZIP are local engineering builds.
+
 ## Start the application
 
 1. Verify the SHA-256 digest against the checksum file supplied with the artifact.

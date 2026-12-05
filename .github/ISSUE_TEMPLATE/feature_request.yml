@@ -1,0 +1,20 @@
+name: Feature request
+description: Propose an improvement for an existing hotel workflow.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional examples and omit credentials and private guest or staff details.
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow and problem
+      description: Describe the role, current process and the difficulty.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+    validations:
+      required: true

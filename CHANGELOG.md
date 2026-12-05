@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Reorganized the public README, theme-aware presentation, setup links and repository templates.
+
+## v0.1.2-beta.1
+
+- Changed the minimum for new application and MySQL runtime passwords to eight characters.
+- Added a public Java beta and GitHub Maven package.
+- Unified the desktop workspace with collapsible navigation, FlatLaf themes, room and reservation filters, and updated forms.
+- Added the private Windows database setup wizard and runtime launcher.
+
+## Earlier development
+
+
 - Integrated the supplied seven-size icon into the application, installer and README.
 - Added maintained Windows EXE, MSI, portable ZIP and JAR ZIP packaging with checksums and extracted startup verification.
 
@@ -12,4 +24,4 @@
 - Replaced the rs2xml dependency with a scoped, read-only table model. Retired the machine-specific Launch4j configuration.
 - Added a managed Maven build, a Windows application image build, an optional MSI path, checksums, and a GitHub Actions workflow. Added offline and synthetic MySQL test coverage.
 
-The published baseline is commit 1961b721. See the release status for executed checks and remaining gates.
+See the [release status](docs/engineering/RELEASE_STATUS.md) for executed checks and remaining gates.

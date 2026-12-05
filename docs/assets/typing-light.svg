@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="46" viewBox="0 0 600 46" role="img" aria-labelledby="title">
+  <title id="title">Built with Java Swing, JDBC and MySQL</title>
+  <style>
+    .reveal { animation: typing 2s steps(37,end) both }
+    .cursor { animation: blink .55s step-end 4; opacity:0 }
+    @keyframes typing { from { width:0 } to { width:447px } }
+    @keyframes blink { 50% { opacity:1 } }
+    @media (prefers-reduced-motion: reduce) { .reveal,.cursor { animation:none } }
+  </style>
+  <defs><clipPath id="letters"><rect class="reveal" x="24" y="0" width="447" height="46"/></clipPath></defs>
+  <text x="24" y="31" fill="#1463C9" textLength="444" lengthAdjust="spacingAndGlyphs" clip-path="url(#letters)" font-family="Consolas,monospace" font-size="20">Built with Java Swing, JDBC and MySQL</text>
+  <rect class="cursor" x="473" y="14" width="2" height="20" fill="#1463C9"/>
+</svg>
